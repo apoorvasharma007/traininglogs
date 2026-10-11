@@ -100,7 +100,7 @@ describe('Train', () => {
   it('offers an ad-hoc workout, notes, and repeating a past session', async () => {
     fakeApi({ 'GET /programs': [program()] })
     renderApp('/')
-    expect(await screen.findByRole('button', { name: /Ad-hoc Workout/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Ad-Hoc Workout/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Wrote It Down Instead\?/ })).toHaveAttribute('href', '/log')
     expect(screen.getByRole('link', { name: 'Repeat a Past Session' })).toHaveAttribute('href', '/history')
   })

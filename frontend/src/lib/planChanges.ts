@@ -23,7 +23,7 @@ export const isRemoval = (c: PlanChange) => c.type === 'remove' || c.type === 'm
 
 const key = (name: string) => name.trim().toLowerCase()
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-const KIND_LABEL: Record<MovementKind, string> = { warmup: 'Warm-up', cooldown: 'Cool-down' }
+const KIND_LABEL: Record<MovementKind, string> = { warmup: 'Warm-Up', cooldown: 'Cool-Down' }
 
 /** Sets that count toward the plan: the planned ones still there, plus extra ones that were done. */
 const counted = (sets: LiveSet[], kind: LiveSet['kind']) =>

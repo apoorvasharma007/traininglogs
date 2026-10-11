@@ -50,7 +50,7 @@ export type LiveSession = {
   date: string // YYYY-MM-DD, local
   programId: string | null
   workoutId: string | null
-  title: string // the workout's name, or "Ad-hoc Workout"
+  title: string // the workout's name, or "Ad-Hoc Workout"
   isDeload: boolean
   exercises: LiveExercise[]
   warmup?: LiveMovement[]
@@ -189,7 +189,7 @@ export function startFromPast(past: SessionDetail, now: Date): LiveSession {
   }
 }
 
-const BLANK_TITLE = 'Ad-hoc Workout'
+const BLANK_TITLE = 'Ad-Hoc Workout'
 
 /** What a session is called on screen: an ad-hoc one takes its exercises' names once it has
  * some ("Squat, Bench Press and 1 more"), as History names it. */
@@ -451,7 +451,7 @@ export function wantsWarmupNudge(s: LiveSession): boolean {
 
 /**
  * Records the easy cardio as done: the minutes since its timer started (at least 1, at most the
- * full time), or the full time when there was no timer. Ticks an existing "Easy cardio" row, or adds one.
+ * full time), or the full time when there was no timer. Ticks an existing "Easy Cardio" row, or adds one.
  */
 export function recordCardio(s: LiveSession, now: Date): LiveSession {
   const minutes = s.cardioStartedAt
@@ -461,7 +461,7 @@ export function recordCardio(s: LiveSession, now: Date): LiveSession {
   const existing = list.find((m) => m.name.trim().toLowerCase() === 'easy cardio')
   const warmup = existing
     ? list.map((m) => (m === existing ? { ...m, amount: `${minutes} min`, done: true, fromNudge: true } : m))
-    : [{ key: newKey(), name: 'Easy cardio', amount: `${minutes} min`, done: true, fromNudge: true }, ...list]
+    : [{ key: newKey(), name: 'Easy Cardio', amount: `${minutes} min`, done: true, fromNudge: true }, ...list]
   return { ...s, warmup, warmupNudge: 'done', cardioStartedAt: undefined }
 }
 

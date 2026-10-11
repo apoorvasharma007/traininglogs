@@ -175,7 +175,7 @@ describe('Session', () => {
     fakeApi({})
     renderApp('/session')
     await userEvent.click(await screen.findByRole('button', { name: '+ Exercise' }))
-    await userEvent.type(screen.getByRole('combobox', { name: 'Exercise name' }), 'Squat{Enter}')
+    await userEvent.type(screen.getByRole('combobox', { name: 'Exercise Name' }), 'Squat{Enter}')
     const weight = await screen.findByLabelText('Weight for set 1')
     await userEvent.click(weight)
     await userEvent.keyboard('100')
@@ -261,10 +261,10 @@ describe('Session', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Options for Squat' }))
     // Warm-up set templates sit at the bottom of the menu, just above Remove Exercise.
     const items = (await screen.findAllByRole('button')).map((b) => b.textContent)
-    expect(items.indexOf('Warm-up Set Templates')).toBe(items.indexOf('Remove Exercise') - 1)
-    await userEvent.click(screen.getByRole('button', { name: 'Warm-up Set Templates' }))
+    expect(items.indexOf('Warm-Up Set Templates')).toBe(items.indexOf('Remove Exercise') - 1)
+    await userEvent.click(screen.getByRole('button', { name: 'Warm-Up Set Templates' }))
     expect(await screen.findByText('Builds up to your first working set, 125 kg.')).toBeInTheDocument()
-    await userEvent.click(await screen.findByRole('button', { name: /Short ramp/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Short Ramp/ }))
     // Built up to the first working set's 125 kg: 62.5 x 5, 87.5 x 4, 112.5 x 2.
     await waitFor(async () => expect((await get('session-in-progress:a@example.com'))?.exercises[0].sets.filter((x: { kind: string }) => x.kind === 'warmup')
       .map((x: { weight: string; reps: string }) => [x.weight, x.reps])).toEqual([['62.5', '5'], ['87.5', '4'], ['112.5', '2']]))
@@ -275,7 +275,7 @@ describe('Session', () => {
     fakeApi({})
     renderApp('/session')
     await userEvent.click((await screen.findAllByRole('button', { name: 'Set 1 options' }))[0])
-    await userEvent.click(await screen.findByRole('button', { name: 'Warm-up' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Warm-Up' }))
     await userEvent.click(screen.getByRole('button', { name: 'More sets' }))
     await userEvent.click(screen.getByRole('button', { name: 'Add 4 Sets' }))
     await waitFor(async () => {
@@ -289,7 +289,7 @@ describe('Session', () => {
     fakeApi({})
     renderApp('/session')
     await userEvent.click((await screen.findAllByRole('button', { name: 'Set 1 options' }))[0])
-    await userEvent.click(await screen.findByRole('button', { name: 'Warm-up' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Warm-Up' }))
     const box = screen.getByRole('textbox', { name: 'Work up to, kg' })
     expect(box).toHaveValue('')
     expect(box).toHaveAttribute('placeholder', '125')
@@ -330,7 +330,7 @@ describe('Session', () => {
     expect(screen.queryByText('Warm Up First')).not.toBeInTheDocument()
     await waitFor(async () => {
       const saved = await get('session-in-progress:a@example.com')
-      expect(saved.warmup.map((m: { name: string; amount: string; done: boolean }) => [m.name, m.amount, m.done])).toEqual([['Easy cardio', '1 min', true]])
+      expect(saved.warmup.map((m: { name: string; amount: string; done: boolean }) => [m.name, m.amount, m.done])).toEqual([['Easy Cardio', '1 min', true]])
     })
   })
 
@@ -357,7 +357,7 @@ describe('Session', () => {
     fakeApi({})
     renderApp('/session')
     await userEvent.click(await screen.findByRole('button', { name: '+ Exercise' }))
-    const name = await screen.findByLabelText('Exercise name')
+    const name = await screen.findByLabelText('Exercise Name')
     await userEvent.type(name, 'Deadlift{Enter}')
     expect(await screen.findByRole('heading', { name: 'Deadlift' })).toBeInTheDocument()
   })

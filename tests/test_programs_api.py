@@ -206,10 +206,10 @@ class TestTemplates:
         r = client.get("/templates", headers=HEADERS)
         assert r.status_code == 200
         names = [t["name"] for t in r.json()]
-        assert names == ["5×5 strength", "Push / pull / legs", "Upper / lower", "Upper / lower / PPL"]
+        assert names == ["5×5 Strength", "Push / Pull / Legs", "Upper / Lower", "Upper / Lower / PPL"]
         five = r.json()[0]
         assert five["days"] == "3 days a week"
-        assert [e["name"] for e in five["workouts"][1]["exercises"]] == ["Squat", "Overhead press", "Deadlift"]
+        assert [e["name"] for e in five["workouts"][1]["exercises"]] == ["Squat", "Overhead Press", "Deadlift"]
 
     def test_needs_the_api_key(self, client) -> None:
         assert client.get("/templates").status_code == 401
@@ -218,20 +218,20 @@ class TestTemplates:
         r = client.post("/templates/push-pull-legs/copy", headers=HEADERS)
         assert r.status_code == 201
         p = r.json()
-        assert p["name"] == "Push / pull / legs"
+        assert p["name"] == "Push / Pull / Legs"
         assert p["following"] is False
         assert [w["name"] for w in p["workouts"]] == ["Push", "Pull", "Legs"]
         pull_up = p["workouts"][1]["exercises"][1]
         assert pull_up == {
             "name": "Pull-up", "warmup_sets": 0, "working_sets": 3, "target_reps": None, "amrap": True,
-            "alternatives": ["Lat pulldown"],
+            "alternatives": ["Lat Pulldown"],
         }
 
     def test_copying_twice_gives_two_programs(self, client) -> None:
         client.post("/templates/5x5-strength/copy", headers=HEADERS)
         client.post("/templates/5x5-strength/copy", headers=HEADERS)
         programs = client.get("/programs", headers=HEADERS).json()
-        assert [p["name"] for p in programs].count("5×5 strength") == 2
+        assert [p["name"] for p in programs].count("5×5 Strength") == 2
 
     def test_unknown_template_is_404(self, client) -> None:
         r = client.post("/templates/nope/copy", headers=HEADERS)

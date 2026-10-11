@@ -211,7 +211,7 @@ export default function Session() {
 
         <div className="flex flex-col gap-3">
           {wantsWarmupNudge(s) && <WarmupNudge session={s} onChange={change} />}
-          <MovementCard title="Warm-up" movements={movementsOf(s, 'warmup')} presets={WARMUP_PRESETS}
+          <MovementCard title="Warm-Up" movements={movementsOf(s, 'warmup')} presets={WARMUP_PRESETS}
             onChange={(list) => change(setMovements(s, 'warmup', list))}
             onAddPreset={(m) => change(addPreset(s, 'warmup', m))} />
           {s.exercises.map((ex) => (
@@ -248,7 +248,7 @@ export default function Session() {
             className={BTN.secondary}>
             + Exercise
           </button>
-          <MovementCard title="Cool-down" movements={movementsOf(s, 'cooldown')} presets={COOLDOWN_PRESETS}
+          <MovementCard title="Cool-Down" movements={movementsOf(s, 'cooldown')} presets={COOLDOWN_PRESETS}
             onChange={(list) => change(setMovements(s, 'cooldown', list))}
             onAddPreset={(m) => change(addPreset(s, 'cooldown', m))} />
         </div>
@@ -280,7 +280,7 @@ export default function Session() {
                 onClick={() => { setMenuFor(null); change(updateExercise(s, menuFor.key, { noteOpen: true })) }} />
               <MenuItem icon={Pencil} label="Rename Exercise"
                 onClick={() => { setMenuFor(null); change(updateExercise(s, menuFor.key, { naming: true })) }} />
-              <MenuItem icon={Flame} label="Warm-up Set Templates" onClick={() => { setMenuFor(null); setWarmupFor(menuFor) }} />
+              <MenuItem icon={Flame} label="Warm-Up Set Templates" onClick={() => { setMenuFor(null); setWarmupFor(menuFor) }} />
             </MenuGroup>
             <MenuGroup danger>
               <MenuItem icon={Trash2} label="Remove Exercise" danger
@@ -302,7 +302,7 @@ export default function Session() {
         </button>
       </Sheet>
 
-      <Sheet open={warmupFor != null} onClose={() => setWarmupFor(null)} label="Warm-up Set Templates">
+      <Sheet open={warmupFor != null} onClose={() => setWarmupFor(null)} label="Warm-Up Set Templates">
         {warmupFor && <WarmupPicker exercise={warmupFor} onPick={(sets) => { change(setWarmups(s, warmupFor.key, sets)); setWarmupFor(null) }} />}
       </Sheet>
 
@@ -362,7 +362,7 @@ function WarmupPicker({ exercise, onPick }: { exercise: LiveExercise; onPick: (s
   return (
     <>
       <div className="flex flex-col gap-0.5">
-        <span className={SHEET_TITLE}>Warm-up Set Templates</span>
+        <span className={SHEET_TITLE}>Warm-Up Set Templates</span>
         <span className="text-[15px] text-muted-foreground">
           {working > 0
             ? `Builds up to your first working set, ${working} kg.`
@@ -424,7 +424,7 @@ function WarmupNudge({ session, onChange }: { session: LiveSession; onChange: (s
         </>
       ) : (
         <>
-          <span className="flex-1 font-semibold">Easy cardio</span>
+          <span className="flex-1 font-semibold">Easy Cardio</span>
           <span aria-live="off" className="font-mono text-base font-semibold tabular-nums">
             {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
           </span>

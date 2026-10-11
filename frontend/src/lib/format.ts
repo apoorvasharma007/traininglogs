@@ -95,7 +95,7 @@ export function historyName(
   if (s.workout_position != null) {
     return { name: workoutName({ position: s.workout_position, name: s.workout_name }), kind: s.program_name ?? '' }
   }
-  return { name: sessionName(s), kind: s.source_kind === 'manual' ? 'Ad-hoc' : 'From notes' }
+  return { name: sessionName(s), kind: s.source_kind === 'manual' ? 'Ad-Hoc' : 'From notes' }
 }
 
 /** "8", "8+1" with partial reps, "8L / 7R" for one side at a time. */

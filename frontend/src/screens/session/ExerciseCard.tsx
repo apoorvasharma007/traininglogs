@@ -110,9 +110,9 @@ export default function ExerciseCard({
             {(e.noteOpen || e.note) && (
               <div className="flex items-center gap-1.5 px-4 pb-2.5">
                 <label htmlFor={`note-${e.key}`} className="sr-only">
-                  Note for today
+                  Note for Today
                 </label>
-                <NoteBox id={`note-${e.key}`} autoFocus={e.noteOpen && !e.note} value={e.note} placeholder="Note for today"
+                <NoteBox id={`note-${e.key}`} autoFocus={e.noteOpen && !e.note} value={e.note} placeholder="Note for Today"
                   onChange={(ev) => onNote(ev.target.value)}
                   className="min-h-11 min-w-0 flex-1 rounded-xl border border-muted-foreground/60 bg-card px-3 text-[15px]" />
               </div>
@@ -194,9 +194,9 @@ function NameField({ initial, choices, onCommit }: { initial: string; choices: s
         ))}
       </datalist>
       <label htmlFor="new-exercise-name" className="sr-only">
-        Exercise name
+        Exercise Name
       </label>
-      <input id="new-exercise-name" list="exercise-choices" autoFocus autoCapitalize="words" value={name} placeholder="Exercise name"
+      <input id="new-exercise-name" list="exercise-choices" autoFocus autoCapitalize="words" value={name} placeholder="Exercise Name"
         onChange={(e) => setName(e.target.value)}
         onBlur={() => name.trim() && onCommit(name.trim())}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}

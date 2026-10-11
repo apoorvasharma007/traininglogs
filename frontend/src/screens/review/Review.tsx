@@ -250,10 +250,10 @@ export default function Review({ params }: { params: { id: string } }) {
                   {isNaming ? (
                     <InlineField
                       id={`name-${exPath}`}
-                      label="Exercise name"
+                      label="Exercise Name"
                       initial={ex.header.name === NEW_EXERCISE_NAME ? '' : ex.header.name}
                       autoFocus
-                      placeholder="Exercise name"
+                      placeholder="Exercise Name"
                       className="text-base font-semibold"
                       onCommit={async (v) => {
                         if (!v.trim()) return
@@ -284,7 +284,7 @@ export default function Review({ params }: { params: { id: string } }) {
                     label={`Note for ${ex.header.name}`}
                     initial={note}
                     autoFocus={noteFor === exPath}
-                    placeholder="Note for this exercise"
+                    placeholder="Note for This Exercise"
                     className="h-11 w-full rounded-xl border border-muted-foreground/60 bg-card px-3 text-[15px]"
                     onCommit={async (v) => {
                       if (await saveField(exPath, 'notes', v, note)) setNoteFor(null)
@@ -416,7 +416,7 @@ export default function Review({ params }: { params: { id: string } }) {
           <>
             <span className={SHEET_TITLE}>{menuFor.header.name}</span>
             <MenuGroup>
-              <MenuItem icon={Plus} label="Add Warm-up Set" onClick={() => addLine('add_warmup_set', menuFor.header.path)} />
+              <MenuItem icon={Plus} label="Add Warm-Up Set" onClick={() => addLine('add_warmup_set', menuFor.header.path)} />
               <MenuItem icon={MessageSquareText}
                 label={menuFor.note_preview ? 'Edit Exercise Note' : 'Add Exercise Note'}
                 onClick={() => {

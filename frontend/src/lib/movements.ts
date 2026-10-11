@@ -27,15 +27,15 @@ const mv = (name: string, amount: string): Movement => ({ name, ...parseAmount(a
 export const WARMUP_PRESETS: { name: string; movements: Movement[] }[] = [
   { name: 'Easy Cardio', movements: [mv('Easy Cardio', '5 min')] },
   {
-    name: 'Dynamic stretching',
-    movements: [mv('Arm circles', ''), mv('Leg swings', ''), mv('Hip circles', ''), mv('Walking lunges', ''), mv('Torso twists', '')],
+    name: 'Dynamic Stretching',
+    movements: [mv('Arm Circles', ''), mv('Leg Swings', ''), mv('Hip Circles', ''), mv('Walking Lunges', ''), mv('Torso Twists', '')],
   },
 ]
 
 export const COOLDOWN_PRESETS: { name: string; movements: Movement[] }[] = [
   { name: 'Easy Cardio', movements: [mv('Easy Cardio', '5 min')] },
   {
-    name: 'Static stretching',
-    movements: [mv('Hamstring stretch', ''), mv('Quad stretch', ''), mv('Chest stretch', ''), mv('Hip flexor stretch', '')],
+    name: 'Static Stretching',
+    movements: [mv('Hamstring Stretch', ''), mv('Quad Stretch', ''), mv('Chest Stretch', ''), mv('Hip Flexor Stretch', '')],
   },
 ]

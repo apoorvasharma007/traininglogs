@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Names in the app are in Title Case: warm-up set templates (Full Ramp, Short Ramp, One Feeler
+  Set), warm-up and cool-down templates and their movements, the program templates and their
+  exercises, the Warm-Up and Cool-Down headings, Ad-Hoc Workout, and the Exercise Name, Program
+  Name, Note for Today and Note for This Exercise placeholders. Programs already copied from a
+  template keep their names.
+
 ## [5.0.0] - 2026-10-11
 
 ### Added

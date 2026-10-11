@@ -146,7 +146,7 @@ export default function Train() {
           className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-4 text-left transition active:scale-[0.98] disabled:opacity-50">
           <span className="flex size-10 items-center justify-center rounded-xl bg-muted"><Plus size={22} aria-hidden /></span>
           <span className="flex flex-col gap-0.5">
-            <span className="text-[15px] font-semibold">{starting === 'blank' ? 'Starting…' : 'Ad-hoc Workout'}</span>
+            <span className="text-[15px] font-semibold">{starting === 'blank' ? 'Starting…' : 'Ad-Hoc Workout'}</span>
             <span className="text-[13px] leading-snug text-muted-foreground">Type in exercises as you go</span>
           </span>
         </button>

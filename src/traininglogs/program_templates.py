@@ -19,77 +19,77 @@ def _workout(name: str, *exercises: PlanExercise) -> TemplateWorkout:
 
 _PUSH = _workout(
     "Push",
-    _ex("Bench press", 4, 6, warmup=2),
-    _ex("Overhead press", 3, 8, warmup=2),
-    _ex("Incline dumbbell press", 3, 10),
-    _ex("Lateral raise", 3, 12),
-    _ex("Triceps pushdown", 3, 12),
+    _ex("Bench Press", 4, 6, warmup=2),
+    _ex("Overhead Press", 3, 8, warmup=2),
+    _ex("Incline Dumbbell Press", 3, 10),
+    _ex("Lateral Raise", 3, 12),
+    _ex("Triceps Pushdown", 3, 12),
 )
 _PULL = _workout(
     "Pull",
     _ex("Deadlift", 3, 5, warmup=2),
-    _ex("Pull-up", 3, None, alternatives=("Lat pulldown",)),
-    _ex("Barbell row", 3, 8, warmup=2),
-    _ex("Face pull", 3, 15),
-    _ex("Biceps curl", 3, 12),
+    _ex("Pull-up", 3, None, alternatives=("Lat Pulldown",)),
+    _ex("Barbell Row", 3, 8, warmup=2),
+    _ex("Face Pull", 3, 15),
+    _ex("Biceps Curl", 3, 12),
 )
 _LEGS = _workout(
     "Legs",
     _ex("Squat", 4, 6, warmup=2),
-    _ex("Romanian deadlift", 3, 8, warmup=2),
-    _ex("Leg press", 3, 10),
-    _ex("Leg curl", 3, 12),
-    _ex("Calf raise", 3, 15),
+    _ex("Romanian Deadlift", 3, 8, warmup=2),
+    _ex("Leg Press", 3, 10),
+    _ex("Leg Curl", 3, 12),
+    _ex("Calf Raise", 3, 15),
 )
 _UPPER_A = _workout(
     "Upper A",
-    _ex("Bench press", 4, 6, warmup=2),
-    _ex("Barbell row", 4, 6, warmup=2),
-    _ex("Overhead press", 3, 8, warmup=2),
-    _ex("Lat pulldown", 3, 10),
-    _ex("Biceps curl", 3, 12),
+    _ex("Bench Press", 4, 6, warmup=2),
+    _ex("Barbell Row", 4, 6, warmup=2),
+    _ex("Overhead Press", 3, 8, warmup=2),
+    _ex("Lat Pulldown", 3, 10),
+    _ex("Biceps Curl", 3, 12),
 )
 _LOWER_A = _workout(
     "Lower A",
     _ex("Squat", 4, 6, warmup=2),
-    _ex("Romanian deadlift", 3, 8, warmup=2),
-    _ex("Leg press", 3, 10),
-    _ex("Calf raise", 3, 15),
+    _ex("Romanian Deadlift", 3, 8, warmup=2),
+    _ex("Leg Press", 3, 10),
+    _ex("Calf Raise", 3, 15),
 )
 
 TEMPLATES: list[ProgramTemplate] = [
     ProgramTemplate(
-        id="5x5-strength", name="5×5 strength", days="3 days a week",
+        id="5x5-strength", name="5×5 Strength", days="3 days a week",
         workouts=[
-            _workout("A", _ex("Squat", 5, 5, warmup=2), _ex("Bench press", 5, 5, warmup=2), _ex("Barbell row", 5, 5, warmup=2)),
-            _workout("B", _ex("Squat", 5, 5, warmup=2), _ex("Overhead press", 5, 5, warmup=2), _ex("Deadlift", 1, 5, warmup=2)),
+            _workout("A", _ex("Squat", 5, 5, warmup=2), _ex("Bench Press", 5, 5, warmup=2), _ex("Barbell Row", 5, 5, warmup=2)),
+            _workout("B", _ex("Squat", 5, 5, warmup=2), _ex("Overhead Press", 5, 5, warmup=2), _ex("Deadlift", 1, 5, warmup=2)),
         ],
     ),
-    ProgramTemplate(id="push-pull-legs", name="Push / pull / legs", days="3 or 6 days a week", workouts=[_PUSH, _PULL, _LEGS]),
+    ProgramTemplate(id="push-pull-legs", name="Push / Pull / Legs", days="3 or 6 days a week", workouts=[_PUSH, _PULL, _LEGS]),
     ProgramTemplate(
-        id="upper-lower", name="Upper / lower", days="4 days a week",
+        id="upper-lower", name="Upper / Lower", days="4 days a week",
         workouts=[
             _UPPER_A,
             _LOWER_A,
             _workout(
                 "Upper B",
-                _ex("Overhead press", 4, 6, warmup=2),
-                _ex("Pull-up", 4, None, alternatives=("Lat pulldown",)),
-                _ex("Incline dumbbell press", 3, 10),
-                _ex("Cable row", 3, 10),
-                _ex("Triceps pushdown", 3, 12),
+                _ex("Overhead Press", 4, 6, warmup=2),
+                _ex("Pull-up", 4, None, alternatives=("Lat Pulldown",)),
+                _ex("Incline Dumbbell Press", 3, 10),
+                _ex("Cable Row", 3, 10),
+                _ex("Triceps Pushdown", 3, 12),
             ),
             _workout(
                 "Lower B",
                 _ex("Deadlift", 3, 5, warmup=2),
-                _ex("Front squat", 3, 8, warmup=2),
-                _ex("Walking lunge", 3, 10),
-                _ex("Leg curl", 3, 12),
+                _ex("Front Squat", 3, 8, warmup=2),
+                _ex("Walking Lunge", 3, 10),
+                _ex("Leg Curl", 3, 12),
             ),
         ],
     ),
     ProgramTemplate(
-        id="upper-lower-ppl", name="Upper / lower / PPL", days="5 days a week",
+        id="upper-lower-ppl", name="Upper / Lower / PPL", days="5 days a week",
         workouts=[_UPPER_A.model_copy(update={"name": "Upper"}), _LOWER_A.model_copy(update={"name": "Lower"}), _PUSH, _PULL, _LEGS],
     ),
 ]

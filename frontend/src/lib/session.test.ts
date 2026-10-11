@@ -151,24 +151,24 @@ describe('warm-up and cool-down', () => {
   it('come from the workout and only ticked ones are sent', () => {
     const w = {
       ...workout,
-      warmup: [{ name: 'Easy cardio', reps: null, duration_seconds: 180 }, { name: 'Arm circles', reps: 10, duration_seconds: null }],
+      warmup: [{ name: 'Easy Cardio', reps: null, duration_seconds: 180 }, { name: 'Arm Circles', reps: 10, duration_seconds: null }],
       cooldown: [{ name: 'Stretch', reps: null, duration_seconds: 300 }],
     }
     let s = startFromWorkout(w, 't', 'p1', [], now)
-    expect(s.warmup?.map((m) => [m.name, m.amount, m.done])).toEqual([['Easy cardio', '3 min', false], ['Arm circles', '10', false]])
+    expect(s.warmup?.map((m) => [m.name, m.amount, m.done])).toEqual([['Easy Cardio', '3 min', false], ['Arm Circles', '10', false]])
     s = setMovements(s, 'warmup', s.warmup!.map((m, i) => (i === 0 ? { ...m, done: true } : m)))
     s = toggleDone(s, s.exercises[0].sets[0].key)
     const req = toRequest(s, now)
-    expect(req.warmup).toEqual([{ name: 'Easy cardio', reps: null, duration_seconds: 180, notes: null }])
+    expect(req.warmup).toEqual([{ name: 'Easy Cardio', reps: null, duration_seconds: 180, notes: null }])
     expect(req.cooldown).toEqual([])
   })
 })
 
 describe('a movement amount the rule cannot read', () => {
   it('is kept as the note', () => {
-    let s = startFromWorkout({ ...workout, warmup: [{ name: 'Leg swings', reps: null, duration_seconds: null }] }, 't', 'p1', [], now)
+    let s = startFromWorkout({ ...workout, warmup: [{ name: 'Leg Swings', reps: null, duration_seconds: null }] }, 't', 'p1', [], now)
     s = setMovements(s, 'warmup', s.warmup!.map((m) => ({ ...m, amount: 'each side 10', done: true })))
-    expect(toRequest(s, now).warmup).toEqual([{ name: 'Leg swings', reps: null, duration_seconds: null, notes: 'each side 10' }])
+    expect(toRequest(s, now).warmup).toEqual([{ name: 'Leg Swings', reps: null, duration_seconds: null, notes: 'each side 10' }])
   })
 })
 
@@ -177,14 +177,14 @@ describe('warm-up nudge', () => {
     const s = { ...startFromWorkout(workout, 't', 'p1', [], now), cardioStartedAt: new Date(2026, 9, 4, 10, 0).toISOString() }
     expect(wantsWarmupNudge(s)).toBe(true)
     const after = recordCardio(s, new Date(2026, 9, 4, 10, 3, 10))
-    expect(after.warmup?.map((m) => [m.name, m.amount, m.done])).toEqual([['Easy cardio', '3 min', true]])
+    expect(after.warmup?.map((m) => [m.name, m.amount, m.done])).toEqual([['Easy Cardio', '3 min', true]])
     expect(wantsWarmupNudge(after)).toBe(false)
     expect(recordCardio(s, new Date(2026, 9, 4, 10, 30)).warmup?.[0].amount).toBe('5 min')
   })
 
-  it('ticks an Easy cardio row already there instead of adding another', () => {
-    const s = startFromWorkout({ ...workout, warmup: [{ name: 'Easy cardio', reps: null, duration_seconds: 300 }] }, 't', 'p1', [], now)
-    expect(recordCardio(s, now).warmup?.map((m) => [m.name, m.done])).toEqual([['Easy cardio', true]])
+  it('ticks an Easy Cardio row already there instead of adding another', () => {
+    const s = startFromWorkout({ ...workout, warmup: [{ name: 'Easy Cardio', reps: null, duration_seconds: 300 }] }, 't', 'p1', [], now)
+    expect(recordCardio(s, now).warmup?.map((m) => [m.name, m.done])).toEqual([['Easy Cardio', true]])
   })
 })
 
@@ -271,11 +271,11 @@ describe('cascade fill', () => {
 })
 
 describe("an ad-hoc session's name", () => {
-  it("is Ad-hoc Workout until an exercise has a name, then its exercises", () => {
+  it("is Ad-Hoc Workout until an exercise has a name, then its exercises", () => {
     let s = startBlank(now)
-    expect(liveTitle(s)).toBe('Ad-hoc Workout')
+    expect(liveTitle(s)).toBe('Ad-Hoc Workout')
     s = addExercise(s).session
-    expect(liveTitle(s)).toBe('Ad-hoc Workout')
+    expect(liveTitle(s)).toBe('Ad-Hoc Workout')
     for (const name of ['Squat', 'Bench Press', 'Rows']) {
       s = updateExercise(s, s.exercises.at(-1)!.key, { name, naming: false })
       s = addExercise(s).session

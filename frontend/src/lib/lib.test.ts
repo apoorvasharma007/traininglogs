@@ -149,7 +149,7 @@ describe('History', () => {
   })
 
   it('names an ad-hoc session by its exercises, and a note by its own name', () => {
-    expect(historyName({ ...base, focus: null })).toEqual({ name: 'Squat, Bench press and 1 more', kind: 'Ad-hoc' })
+    expect(historyName({ ...base, focus: null })).toEqual({ name: 'Squat, Bench press and 1 more', kind: 'Ad-Hoc' })
     expect(historyName({ ...base, source_kind: 'text' })).toEqual({ name: 'Strength', kind: 'From notes' })
   })
 

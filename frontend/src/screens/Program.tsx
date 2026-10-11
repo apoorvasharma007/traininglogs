@@ -69,7 +69,7 @@ export default function Program({ params }: { params: { id: string } }) {
         title={p?.name ?? 'Program'}
         titleSlot={
           draft ? (
-            <HeaderName label="Program name" value={draft.name} placeholder="Program name"
+            <HeaderName label="Program Name" value={draft.name} placeholder="Program Name"
               onChange={(name) => setDraft({ ...draft, name })} />
           ) : undefined
         }

@@ -85,7 +85,7 @@ function SetForm({
             className={`h-11 rounded-xl text-[15px] font-semibold ${
               draft.kind === k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'
             }`}>
-            {k === 'warmup' ? 'Warm-up' : 'Working'}
+            {k === 'warmup' ? 'Warm-Up' : 'Working'}
           </button>
         ))}
       </div>
@@ -137,7 +137,7 @@ function SetForm({
       <label htmlFor="set-note" className="sr-only">
         Note
       </label>
-      <NoteBox id="set-note" value={draft.note} placeholder={draft.kind === 'warmup' ? 'Warm-up Set Note' : 'Working Set Note'} onChange={(e) => set({ note: e.target.value })}
+      <NoteBox id="set-note" value={draft.note} placeholder={draft.kind === 'warmup' ? 'Warm-Up Set Note' : 'Working Set Note'} onChange={(e) => set({ note: e.target.value })}
         className="min-h-11 rounded-xl bg-muted px-3.5 text-[15px] placeholder:text-faint-foreground" />
 
       {error && (

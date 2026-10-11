@@ -8,7 +8,7 @@ type Step = { of: number | 'bar'; reps: number }
 export const WARMUPS: { id: string; name: string; steps: Step[] }[] = [
   {
     id: 'full',
-    name: 'Full ramp',
+    name: 'Full Ramp',
     steps: [
       { of: 'bar', reps: 10 },
       { of: 0.45, reps: 8 },
@@ -19,7 +19,7 @@ export const WARMUPS: { id: string; name: string; steps: Step[] }[] = [
   },
   {
     id: 'short',
-    name: 'Short ramp',
+    name: 'Short Ramp',
     steps: [
       { of: 0.5, reps: 5 },
       { of: 0.7, reps: 4 },
@@ -35,7 +35,7 @@ export const WARMUPS: { id: string; name: string; steps: Step[] }[] = [
       { of: 0.6, reps: 3 },
     ],
   },
-  { id: 'feeler', name: 'One feeler set', steps: [{ of: 0.5, reps: 10 }] },
+  { id: 'feeler', name: 'One Feeler Set', steps: [{ of: 0.5, reps: 10 }] },
 ]
 
 /** The warmup sets for a ramp, given the first working set's weight in kg. */

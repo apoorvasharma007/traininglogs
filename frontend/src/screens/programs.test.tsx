@@ -167,16 +167,16 @@ describe('Programs', () => {
     renderApp('/programs/p1/workouts/w2')
     await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     // Add Warm-up opens the same picker as in a session; one template after another.
-    for (const template of [/^Easy Cardio/, /^Dynamic stretching/]) {
-      await userEvent.click(screen.getByRole('button', { name: '+ Add Warm-up' }))
-      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Add Warm-up' })).getByRole('button', { name: template }))
-      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add Warm-up' })).not.toBeInTheDocument())
+    for (const template of [/^Easy Cardio/, /^Dynamic Stretching/]) {
+      await userEvent.click(screen.getByRole('button', { name: '+ Add Warm-Up' }))
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Add Warm-Up' })).getByRole('button', { name: template }))
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add Warm-Up' })).not.toBeInTheDocument())
     }
     expect(calls.some((c) => c.key === 'PUT /workouts/w2/movements')).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     const last = () => calls.filter((c) => c.key === 'PUT /workouts/w2/movements').at(-1)?.body as { warmup: { name: string }[] } | undefined
     await waitFor(() => expect(last()?.warmup.map((m) => m.name)).toEqual(
-      ['Easy Cardio', 'Arm circles', 'Leg swings', 'Hip circles', 'Walking lunges', 'Torso twists'],
+      ['Easy Cardio', 'Arm Circles', 'Leg Swings', 'Hip Circles', 'Walking Lunges', 'Torso Twists'],
     ))
   })
 
@@ -207,8 +207,8 @@ describe('Programs', () => {
     })
     renderApp('/programs/p1')
     await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
-    await userEvent.clear(screen.getByLabelText('Program name'))
-    await userEvent.type(screen.getByLabelText('Program name'), 'Heavy')
+    await userEvent.clear(screen.getByLabelText('Program Name'))
+    await userEvent.type(screen.getByLabelText('Program Name'), 'Heavy')
     expect(calls.some((c) => c.key === 'PATCH /programs/p1')).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /programs/p1')?.body).toEqual({ name: 'Heavy' }))

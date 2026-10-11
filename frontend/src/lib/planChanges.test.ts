@@ -8,7 +8,7 @@ import type { Workout } from './types'
 
 const workout: Workout = {
   id: 'w2', position: 2, name: null, last_done: null,
-  warmup: [{ name: 'Easy cardio', reps: null, duration_seconds: 300 }], cooldown: [],
+  warmup: [{ name: 'Easy Cardio', reps: null, duration_seconds: 300 }], cooldown: [],
   exercises: [
     { name: 'Squat', warmup_sets: 2, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] },
     { name: 'Shoulder Press', warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: ['Bench press'] },
@@ -87,15 +87,15 @@ describe('changes to save back to the program', () => {
     let s = start()
     s = setMovements(s, 'warmup', [
       ...s.warmup!,
-      { key: 'a', name: 'Leg swings', amount: '10', done: true },
-      { key: 'b', name: 'Hip circles', amount: '', done: false },
+      { key: 'a', name: 'Leg Swings', amount: '10', done: true },
+      { key: 'b', name: 'Hip Circles', amount: '', done: false },
     ])
-    expect(labels(planChanges(s, workout))).toEqual([['Warm-up: add Leg swings (10)', true]])
+    expect(labels(planChanges(s, workout))).toEqual([['Warm-Up: add Leg Swings (10)', true]])
   })
 
   it('a skipped planned movement is offered for removal, unticked', () => {
     const s = startFromWorkout(workout, 'Workout 2', 'p1', [], new Date(2026, 9, 4))
-    expect(labels(planChanges(s, workout))).toEqual([['Warm-up: remove Easy cardio', false]])
+    expect(labels(planChanges(s, workout))).toEqual([['Warm-Up: remove Easy Cardio', false]])
     const plan = applyChanges(workout, planChanges(s, workout), new Set(['warmup-remove-0']))
     expect(plan.warmup).toEqual([])
     expect(plan.movementsChanged).toBe(true)
@@ -104,15 +104,15 @@ describe('changes to save back to the program', () => {
   it('a planned movement done for a different amount is offered, ticked', () => {
     const s = start()
     const longer = changeMovement(s, 'warmup', s.warmup![0].key, { amount: '10 min' })
-    expect(labels(planChanges(longer, workout))).toEqual([['Easy cardio: 10 min (was 5 min)', true]])
+    expect(labels(planChanges(longer, workout))).toEqual([['Easy Cardio: 10 min (was 5 min)', true]])
     const plan = applyChanges(workout, planChanges(longer, workout), new Set(['warmup-amount-0']))
-    expect(plan.warmup).toEqual([{ name: 'Easy cardio', reps: null, duration_seconds: 600 }])
+    expect(plan.warmup).toEqual([{ name: 'Easy Cardio', reps: null, duration_seconds: 600 }])
   })
 
   it('the cardio from "Warm up first" is not offered, as a new movement or a new time', () => {
     const plain = { ...workout, warmup: [] }
     const s = recordCardio(startFromWorkout(plain, 'Workout 2', 'p1', [], new Date(2026, 9, 4)), new Date(2026, 9, 4))
-    expect(s.warmup?.[0]).toMatchObject({ name: 'Easy cardio', done: true })
+    expect(s.warmup?.[0]).toMatchObject({ name: 'Easy Cardio', done: true })
     expect(planChanges(s, plain)).toEqual([])
 
     // The planned cardio, stopped at 3 of its 5 minutes by the timer.

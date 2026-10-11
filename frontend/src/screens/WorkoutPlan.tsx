@@ -100,9 +100,9 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
       {w && (
         <div className="flex flex-col gap-4">
           {draft ? (
-            <MovementsEditor title="Warm-up" list={draft.warmup} presets={WARMUP_PRESETS} onChange={(warmup) => setDraft({ ...draft, warmup })} />
+            <MovementsEditor title="Warm-Up" list={draft.warmup} presets={WARMUP_PRESETS} onChange={(warmup) => setDraft({ ...draft, warmup })} />
           ) : (
-            <MovementsLine title="Warm-up" list={w.warmup} />
+            <MovementsLine title="Warm-Up" list={w.warmup} />
           )}
           {exercises.length === 0 ? (
             <div className="flex flex-col items-start gap-3 rounded-2xl bg-muted p-4 text-[15px]">
@@ -150,9 +150,9 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
           )}
 
           {draft ? (
-            <MovementsEditor title="Cool-down" list={draft.cooldown} presets={COOLDOWN_PRESETS} onChange={(cooldown) => setDraft({ ...draft, cooldown })} />
+            <MovementsEditor title="Cool-Down" list={draft.cooldown} presets={COOLDOWN_PRESETS} onChange={(cooldown) => setDraft({ ...draft, cooldown })} />
           ) : (
-            <MovementsLine title="Cool-down" list={w.cooldown} />
+            <MovementsLine title="Cool-Down" list={w.cooldown} />
           )}
 
           {draft && (
@@ -251,7 +251,7 @@ function ExerciseForm(props: {
         </div>
         <Alternatives name={e.name} list={e.alternatives} onChange={(alternatives) => set({ alternatives })} />
         <div className="flex flex-col divide-y divide-border/60 rounded-2xl border border-border px-4">
-          <CountStepper label="Warm-up Sets" value={e.warmup_sets} max={20} onChange={(v) => set({ warmup_sets: v })} />
+          <CountStepper label="Warm-Up Sets" value={e.warmup_sets} max={20} onChange={(v) => set({ warmup_sets: v })} />
           <CountStepper label="Working Sets" value={e.working_sets} min={1} max={20} onChange={(v) => set({ working_sets: v })} />
           <div className="flex items-center justify-between gap-3 py-2">
             <label htmlFor="target-reps" className="text-[15px]">
@@ -311,7 +311,7 @@ function Alternatives({ name, list, onChange }: { name: string; list: string[]; 
         <label htmlFor="alternative" className="sr-only">
           Alternative exercise
         </label>
-        <input id="alternative" autoCapitalize="words" value={draft} placeholder="Exercise name" onChange={(ev) => setDraft(ev.target.value)}
+        <input id="alternative" autoCapitalize="words" value={draft} placeholder="Exercise Name" onChange={(ev) => setDraft(ev.target.value)}
           onKeyDown={(ev) => {
             if (ev.key === 'Enter') {
               ev.preventDefault()
