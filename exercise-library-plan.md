@@ -719,12 +719,17 @@ Context for the next session:
 
 ## ▶ Resume here
 
-**Now (2026-12-25):** F1 (F1.1 to F1.5) is done: suite 837 passed, 0 failed, 0 skipped; app
-typecheck, lint, 177 tests and build pass; checked at 390 px on a local production copy. Squashed
-into `exercises/library` locally, nothing pushed. A read-only production backup taken today
-(`backups/prod-20261225-1523.sql`) was restored and the current `dev` release rehearsed on it:
-History and Progress unchanged, only five always-empty export fields gone. **Next action: M1**
-on `exercises/library-m1-migrate`, rehearsed on that copy, about 1 hour.
+**Now (2026-12-25):** F1 is squashed into the local `exercises/library` (nothing pushed). M1 is
+written on `exercises/library-m1-migrate` (`scripts/m1_migrate_exercises.py`, mapping in
+`scripts/m1_mapping.yaml`), suite 844 passed, 0 failed, 0 skipped. Added Back Extension (Weighted) and Reverse Wrist Curl (EZ Bar). Rehearsed on today's
+production copy (`backups/prod-20261225-1523.sql`): all 1,077 session exercises and
+all 102 plan exercises move to the library, 15 alternative rows come back, sessions and sets are
+unchanged, a second run changes nothing. `STARTER_RENAMES` stayed in the loader: it runs before
+M1, and without the renames it would add 32 duplicates. The mapping is approved and the cleanup done. F1 and M1 had an independent review: no stored
+session or set is at risk. **Ship F1 and M1 together.** Run M1 straight after the deploy and the
+library load, and edit no plan in between: until M1 runs, plan alternatives read as empty, and
+saving a plan drops the old names. Nothing should be unsent or unfinished on a phone at the deploy.
+**Next action: merge the PR into `dev`**, then rehearse on staging. Then `0005` and F3.
 
 **2026-10-25.** Release split approved (Releases section). Done today: step 8 ticked (already on
 `dev`); steps 3 and 4 squashed into `exercises/library` as `2e02975` and `ac4c021`, suite 798
@@ -895,7 +900,7 @@ app type for a program workout is bare `Workout` (`lib/types.ts:140`), and the s
   `docs/architecture.md` and `docs/design.html` (tables, API, AI parked), a `changelog.d/` file,
   the full suite (0 failed, 0 skipped) and the frontend checks. Then squash F1 into
   `exercises/library`.
-- [ ] M1 (`exercises/library-m1-migrate`): one-off script, dry run by default, one transaction,
+- [ ] M1 (written and rehearsed 2026-12-25, waiting on the mapping review) (`exercises/library-m1-migrate`): one-off script, dry run by default, one transaction,
   counts compared. Repoints each session and plan exercise whose custom exercise is linked (by
   Apoorva's reviewed mapping, section "Migration of existing logs") to the library exercise,
   moves `alternatives` names into `program_workout_exercise_alternatives`, turns key lift names
@@ -923,10 +928,8 @@ the muscle names are in it and in `0002`'s checks. When the server counts sets b
 one source (for example a `muscle_groups` table), not a third copy.
 
 Left to clean up, each with Apoorva's yes: the scratch test databases `traininglogs_f1_a`, `_b`,
-`_c`, `_va`, `_vb`, `_vc` (F1 test agents; keep `traininglogs_f1`); the helper branches `exercises/library-f2-body` and
-`exercises/library-f2-save` and their worktrees `~/Projects/tl-f2-body`, `~/Projects/tl-f2-save`
-(merged); the local production copies `traininglogs_prod_copy` and `traininglogs_prod_copy_0002`
-and the dumps in the session scratchpad; `db/schema-file-guard` (the guard test, to PR into `dev`).
+`_c`, `_va`, `_vb`, `_vc` (F1 test agents; keep `traininglogs_f1`); the local production copies `traininglogs_prod_copy` and `traininglogs_prod_copy_0002`
+and the dumps in the session scratchpad.
 
 Notes:
 - Suite command (2026-10-28): `TEST_DATABASE_URL=postgresql://traininglogs:traininglogs@localhost:5433/traininglogs_f1

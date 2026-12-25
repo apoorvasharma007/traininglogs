@@ -1,4 +1,4 @@
-- The exercise library: 161 exercises with equipment, measures, compound or not, primary and secondary
+- The exercise library: 163 exercises with equipment, measures, compound or not, primary and secondary
   muscles, joint actions and movement patterns, loaded by hand with `scripts/load_exercise_library.py`
   (a dry run unless given `--apply`). The database refuses a muscle, joint action, movement pattern,
   measure or equipment that isn't on the approved lists.

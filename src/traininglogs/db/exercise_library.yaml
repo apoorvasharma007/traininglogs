@@ -631,6 +631,16 @@
   movement_patterns: [Hinge]
   free_exercise_db_id: Hyperextensions_Back_Extensions
 
+- name: Back Extension (Weighted)
+  other_names: [weighted back extension, weighted hyperextension, back extension, back extensions, hyperextension]
+  equipment: other
+  measures: [weight, reps]
+  compound: true
+  primary_muscles: [Spinal Erectors]
+  secondary_muscles: [Glute Max, Hamstrings]
+  joint_actions: [trunk extension, hip extension]
+  movement_patterns: [Hinge]
+
 # The straight arms are pulled down by the lats; the triceps long head also extends the shoulder.
 - name: Straight-Arm Pulldown (Cable)
   other_names: [straight arm pulldown, straight-arm pulldown, cable straight arm pulldown, straight arm lat pulldown]
@@ -821,7 +831,7 @@
 # Palms down: the biceps is at its weakest, so the brachioradialis and brachialis lead, and the
 # wrist extensors hold the wrist straight.
 - name: Reverse Curl (Dumbbell)
-  other_names: [pronated grip curl, dumbbell reverse curl, reverse dumbbell curl, standing dumbbell reverse curl]
+  other_names: [dumbbell reverse curl, reverse dumbbell curl, standing dumbbell reverse curl]
   equipment: dumbbell
   measures: [weight, reps]
   compound: false
@@ -832,7 +842,7 @@
   free_exercise_db_id: Standing_Dumbbell_Reverse_Curl
 
 - name: Reverse Curl (EZ Bar)
-  other_names: [pronated grip ez bar curl, reverse ez bar curl, ez bar reverse curl]
+  other_names: [reverse ez bar curl, ez bar reverse curl]
   equipment: ez bar
   measures: [weight, reps]
   compound: false
@@ -978,6 +988,16 @@
   joint_actions: [wrist extension]
   movement_patterns: []
   free_exercise_db_id: Seated_Dumbbell_Palms-Down_Wrist_Curl
+
+- name: Reverse Wrist Curl (EZ Bar)
+  other_names: [pronated grip curl, pronated grip ez bar curl, ez bar reverse wrist curl]
+  equipment: ez bar
+  measures: [weight, reps]
+  compound: false
+  primary_muscles: [Forearm Extensors]
+  secondary_muscles: []
+  joint_actions: [wrist extension]
+  movement_patterns: []
 
 - name: Wrist Curl (Cable, Single Arm)
   other_names: [wrist flexion cable curl single hand, single arm cable wrist curl]
