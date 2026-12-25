@@ -52,6 +52,11 @@ The Session screen keeps the session on the phone. At Finish it goes into the ou
 in the outbox until the server has it, is retried every minute and when the app comes back into view,
 and never holds back the others. The server logs which fields made it refuse one.
 
+The app opens with no signal. A service worker (`frontend/src/sw.js`) keeps the built files on the
+phone. The page itself still comes from the server, so a deploy shows on the next load, and the
+kept copy answers only when the server hasn't within 3 seconds. API answers are never kept, so
+History, Progress and Programs still need a connection.
+
 ## Programs and progress
 
 Programs, program workouts and following live in `db/programs.py`, behind `/programs` and
