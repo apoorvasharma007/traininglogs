@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clear, get, set } from 'idb-keyval'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -132,6 +132,14 @@ describe('Session', () => {
     await waitFor(() => expect(weight).toHaveAttribute('placeholder', '125'))
     await userEvent.keyboard('100')
     expect(weight).toHaveValue('100')
+  })
+
+  it('keeps the number selected when the tap ends, so typing replaces it', async () => {
+    await seed()
+    fakeApi({})
+    renderApp('/session')
+    // jsdom has no caret to move; refusing the mouse-up is what stops Safari moving it.
+    expect(fireEvent.mouseUp(await screen.findByLabelText('Weight for set 1'))).toBe(false)
   })
 
   it('ticking a working set that already has an effort does not ask again', async () => {

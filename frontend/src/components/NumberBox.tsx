@@ -56,6 +56,8 @@ export default function NumberBox({
         filling.current = false
       } : undefined}
       onFocus={(e) => { setTyping(!fill); e.target.select() }}
+      // Safari drops that selection when the tap ends, and what's typed lands inside the old number.
+      onMouseUp={(e) => e.preventDefault()}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       data-check={flagged ? '' : undefined}
       className={cn(
