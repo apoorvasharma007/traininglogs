@@ -18,14 +18,14 @@ The look is locked: anything visible is built, screenshotted at 390 px in light 
 
 ## Nothing new on screen
 
-Built, each on its own branch from `dev`, local only. All four merge cleanly and pass together.
+Each built on its own branch from `dev`.
 
 - [x] `app/offline-open`: the app opens without signal (story 21)
 - [x] `app/keeps-edits`: unsaved program and workout edits survive the back button (story 4). The
   story asked for a question on back. A browser can't cancel back, so the edit is kept instead.
 - [x] `api/export-movements`: the export includes session warm-ups and cool-downs (story 32)
 - [x] `app/history-exercise-link`: an exercise name in History opens its past (story 29)
-- [ ] Merge the four into `dev`
+- [x] Merged into `dev` (pull requests 82 to 85), which deploys staging
 - Dropped `app/undo-stays`: the review of story 16 already says Undo needs no change.
 
 Wording for `docs/design.html`, waiting for a yes (`.claude/rules/design-doc.md`):
@@ -57,5 +57,5 @@ Wording for `docs/design.html`, waiting for a yes (`.claude/rules/design-doc.md`
 
 ## ▶ Resume here
 
-Release A fixes are on staging. Next: Apoorva's iPhone checks. Then merge the four built branches
-or release first. Nothing has touched production.
+Everything built is on staging. Next: Apoorva's iPhone checks. After they pass, release with
+`/release`. Nothing has touched production.
