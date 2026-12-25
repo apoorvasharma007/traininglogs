@@ -17,6 +17,10 @@ paths:
   in a file of its own, run after the deploy (`0003_drop_replaced_columns.sql`). The adding file
   runs before it. Why: staging and production run `dev`'s and `main`'s code while their schema
   changes by hand, so a drop that runs first breaks the live app until the deploy lands.
+- After a file runs on production, add its name and checksum to `RAN_ON_PRODUCTION` in
+  `tests/test_migrations.py`; the suite then fails if anything changes it, a merge included.
+  After merging a branch that touches the schema, check `git diff origin/dev --
+  src/traininglogs/db/migrations/` shows only new files.
 - A rename, a removal or a restructure is planned with Apoorva first. Changing stored rows (a data
   migration) is a script of its own: one transaction, dry run by default, counts compared old
   against new, like `scripts/migrate_to_accounts.py`.
