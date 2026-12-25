@@ -5,7 +5,7 @@ your phone, and tick them. "Today" says what the code does now, so a known gap i
 
 ## Before you start
 
-- Stories 6, 7, 9, 10, 11, 14 and 27 were fixed on 25 December. Test them once staging has that code.
+- Stories 6, 7, 9, 10, 11, 14 and 27 were fixed on 25 December and are on staging.
 - A saved session can't be removed, so the sessions you log here stay in staging.
 - Don't press Send on /#/log. It spends AI money.
 - "No signal" means Airplane Mode with Wi-Fi off. Stories 2 and 34 need a second invited email.
@@ -16,12 +16,12 @@ your phone, and tick them. "Today" says what the code does now, so a known gap i
 ## Results of the run on 25 December
 
 I performed the steps on a local copy of the app holding your history, in the Safari engine at
-iPhone size. 22 stories pass, 11 fall short and 1 needs you.
+iPhone size. 23 stories pass, 10 fall short and 1 needs you.
 
 | Result | Stories |
 |---|---|
-| Pass | 2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 20, 22, 23, 24, 27, 28, 30, 33, 34 |
-| Fall short | 4, 8, 16, 18, 19, 21, 25, 26, 29, 31, 32 |
+| Pass | 2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 22, 23, 24, 27, 28, 30, 33, 34 |
+| Fall short | 4, 8, 18, 19, 21, 25, 26, 29, 31, 32 |
 | Needs you | 1 (the code arrives in your inbox) |
 
 Seen in the run and not in the first review:
