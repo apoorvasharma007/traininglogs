@@ -185,7 +185,7 @@
 <main>
 
 <header class="header">
-  <div class="eyebrow">Technical Design · App v<span class="app-version">5.0.1</span> · 2026-10-11 · <a href="https://github.com/apoorvasharma007/traininglogs" style="color:inherit;text-decoration:underline;">github.com/apoorvasharma007/traininglogs</a></div>
+  <div class="eyebrow">Technical Design · App v<span class="app-version">6.0.0</span> · 2026-12-26 · <a href="https://github.com/apoorvasharma007/traininglogs" style="color:inherit;text-decoration:underline;">github.com/apoorvasharma007/traininglogs</a></div>
   <h1>traininglogs</h1>
   <p class="subtitle">Workout notes written however you like, turned into structured training data.</p>
 </header>
@@ -527,7 +527,7 @@ exercise_pins
   <table>
     <thead><tr><th>Endpoint</th><th>Does</th></tr></thead>
     <tbody>
-      <tr><td><code>GET /</code></td><td>The web page, never cached. Its script and style files under <code>/assets/</code> carry a hash in their names and are cached until a release renames them. Responses over 1 KB are gzip-compressed.</td></tr>
+      <tr><td><code>GET /</code></td><td>The web page. It comes from the server each time; with no signal the phone's saved copy opens. Its script and style files under <code>/assets/</code> carry a hash in their names and are cached until a release renames them. Responses over 1 KB are gzip-compressed.</td></tr>
       <tr><td><code>POST /inputs</code></td><td>Saves the text, then runs the model. Returns <code>{raw_input_id, extraction_id}</code>; if the model fails, the app keeps the text anyway and the response says why.</td></tr>
       <tr><td><code>GET /extractions/{id}</code></td><td>The card for a reading, as JSON</td></tr>
       <tr><td><code>POST /extractions/{id}/edit</code></td><td>Values changed on the card, or one line added or removed. No model call. <code>400</code> names the field when a value is invalid.</td></tr>
@@ -540,7 +540,7 @@ exercise_pins
       <tr><td><code>GET /exercises</code>, <code>POST /exercises</code>, <code>PUT /exercises/{custom_exercise_id}</code></td><td>The library and your own exercises; add a custom exercise; change, link or unlink one</td></tr>
       <tr><td><code>GET /exercises/last?library_exercise_id=…&amp;custom_exercise_id=…</code></td><td>For each exercise asked for, the latest session that had it (any program): date, note, warmup and working sets</td></tr>
       <tr><td><code>GET /progress/lifts</code></td><td>Key lifts, then other lifts with 3 or more sessions: latest and best value, sessions, 4-week trend</td></tr>
-      <tr><td><code>GET /me/export</code></td><td>Everything the person has logged, as a file: <code>?format=csv</code> (one line per set) or <code>?format=json</code> (sessions, exercises, sets, programs)</td></tr>
+      <tr><td><code>GET /me/export</code></td><td>Everything the person has logged, as a file: <code>?format=csv</code> (one line per set or warm-up and cool-down movement) or <code>?format=json</code> (sessions with their warm-ups and cool-downs, exercises, sets, programs)</td></tr>
       <tr><td><code>POST /feedback</code></td><td>Saves a message from Settings: <code>kind</code> (feature, bug or other) and <code>message</code> (up to 2000 characters), with the sender and the app's version</td></tr>
       <tr><td><code>PUT /me/key-lifts</code></td><td>Saves which lifts Progress shows first, in order (up to 12 exercise ids); answers with Progress's lifts</td></tr>
       <tr><td><code>GET /progress/lift?library_exercise_id=…</code> or <code>custom_exercise_id=…</code></td><td>One lift's sessions: the value, the set behind it, records and goal weight. <code>404</code> for a lift you haven't logged.</td></tr>
@@ -617,7 +617,7 @@ exercise_pins
 </section>
 
 <footer>
-  Last updated 2026-10-11
+  Last updated 2026-12-26
 </footer>
 
 </main>

@@ -1,2 +1,0 @@
-- Offline, you can still add an exercise: the list is downloaded when the app opens.
-- Start Workout and Save Session no longer wait indefinitely on a weak connection.
