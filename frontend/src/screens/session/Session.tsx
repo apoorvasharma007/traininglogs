@@ -162,13 +162,6 @@ export default function Session() {
   }
 
   async function finish() {
-    // An exercise typed but not picked can't be saved, so its ticked sets would be lost.
-    const unpicked = s.exercises.find((e) => !refKey(e) && e.sets.some((x) => x.done))
-    if (unpicked) {
-      const name = unpicked.name.trim()
-      setFinishError(name ? `Pick "${name}" from the list, then save.` : 'Pick an exercise for your ticked sets, then save.')
-      return
-    }
     const finishedAt = new Date()
     const request = toRequest(s, finishedAt)
     if (request.exercises.length === 0) {

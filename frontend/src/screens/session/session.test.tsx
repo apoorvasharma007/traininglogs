@@ -205,22 +205,16 @@ describe('Session', () => {
     expect(queued).toHaveLength(1)
   })
 
-  it('will not finish while ticked sets sit on an exercise not picked from the list', async () => {
-    const live = startBlank(new Date(2026, 9, 4, 10, 0))
-    const seeded = startFromWorkout(workout, '1 · Bench', 'p1', lasts, new Date(2026, 9, 4, 10, 0))
-    const typed = { ...seeded.exercises[0], key: 'typed', name: 'Sled Push', library_exercise_id: null, custom_exercise_id: null,
-      sets: seeded.exercises[0].sets.map((x) => ({ ...x, key: `typed-${x.key}` })) }
-    await saveSession({ ...live, exercises: [seeded.exercises[0], typed] })
-    fakeApi({ 'GET /programs': [] })
+  it('offers no sets on a new exercise until its name is picked', async () => {
+    await saveSession(startBlank(new Date(2026, 9, 4, 10, 0)))
+    fakeApi({ 'GET /programs': [], 'GET /exercises': { library: [{ id: 'id-squat', name: 'Squat', other_names: [] }], mine: [] } })
     renderApp('/session')
-    for (const tick of await screen.findAllByRole('button', { name: 'Set 1 done' })) {
-      await userEvent.click(tick)
-      await skipEffort()
-    }
-    await userEvent.click(screen.getByRole('button', { name: 'Finish' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Save Session' }))
-    expect(await screen.findByText('Pick "Sled Push" from the list, then save.')).toBeInTheDocument()
-    expect(await get('sessions-to-send:a@example.com')).toBeUndefined()
+    await userEvent.click(await screen.findByRole('button', { name: '+ Exercise' }))
+    await screen.findByRole('combobox', { name: 'Exercise name' })
+    expect(screen.queryByRole('button', { name: 'Set 1 done' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Set' })).not.toBeInTheDocument()
+    await userEvent.type(screen.getByRole('combobox', { name: 'Exercise name' }), 'Squat{Enter}')
+    expect(await screen.findByRole('button', { name: 'Set 1 done' })).toBeInTheDocument()
   })
 
   it('says so, and keeps the session, when the phone cannot store the finished session', async () => {

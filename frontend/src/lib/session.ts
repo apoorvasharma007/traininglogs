@@ -476,8 +476,11 @@ export function newMovement(): LiveMovement {
 
 // ---- Finish ----
 
+/** A new exercise with no name picked yet. It shows no sets: they couldn't be saved. */
+export const unpicked = (e: LiveExercise) => e.naming && !refKey(e)
+
 export function counts(s: LiveSession): { done: number; total: number } {
-  const sets = s.exercises.flatMap((e) => e.sets)
+  const sets = s.exercises.filter((e) => !unpicked(e)).flatMap((e) => e.sets)
   return { done: sets.filter((x) => x.done).length, total: sets.length }
 }
 

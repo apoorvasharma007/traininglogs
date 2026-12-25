@@ -13,7 +13,7 @@ export default class ScreenError extends Component<{ children: ReactNode }, { fa
     if (!this.state.failed) return this.props.children
     return (
       <div role="alert" className="flex flex-col gap-4 pt-16">
-        <p className="text-[15px]">Couldn't load this screen. Check your connection, then reload.</p>
+        <p className="text-[15px]">Couldn't load this screen.</p>
         <button type="button" onClick={() => window.location.reload()} className={BTN.primary}>Reload</button>
       </div>
     )
