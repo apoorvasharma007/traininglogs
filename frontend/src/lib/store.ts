@@ -11,6 +11,7 @@ import type { LiveSession, SessionRequest } from '@/lib/session'
 
 const CURRENT = 'session-in-progress'
 const SEND_TIMEOUT_MS = 20_000
+const RETRY_EVERY_MS = 60_000
 const OUTBOX = 'sessions-to-send'
 // Where earlier versions set refused sessions apart; they're queued again.
 const REFUSED = 'sessions-refused'
@@ -109,12 +110,24 @@ export async function flush(): Promise<void> {
   }
 }
 
-/** Sends waiting sessions when the app opens and whenever the phone comes back online. */
+/**
+ * Sends waiting sessions when the app opens, comes back into view or comes back online, and every
+ * minute while any are still waiting.
+ */
 export function startOutbox(): () => void {
   flush()
-  const onOnline = () => flush()
-  window.addEventListener('online', onOnline)
-  return () => window.removeEventListener('online', onOnline)
+  const send = () => flush()
+  const onView = () => {
+    if (document.visibilityState === 'visible') flush()
+  }
+  window.addEventListener('online', send)
+  document.addEventListener('visibilitychange', onView)
+  const retry = setInterval(() => outbox.pending.length > 0 && flush(), RETRY_EVERY_MS)
+  return () => {
+    window.removeEventListener('online', send)
+    document.removeEventListener('visibilitychange', onView)
+    clearInterval(retry)
+  }
 }
 
 /** For tests: forget the in-memory queue state between tests. */

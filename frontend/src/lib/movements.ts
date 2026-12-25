@@ -8,10 +8,12 @@ export function parseAmount(text: string): { reps: number | null; duration_secon
   const time = t.match(/^(\d+(?:\.\d+)?)\s*(min|mins|m|s|sec|secs)$/)
   if (time) {
     const n = parseFloat(time[1])
-    return { reps: null, duration_seconds: Math.round(time[2].startsWith('m') ? n * 60 : n) }
+    const seconds = Math.round(time[2].startsWith('m') ? n * 60 : n)
+    // More than a day, or 100,000 reps, isn't an amount: the text is kept as the note.
+    return { reps: null, duration_seconds: seconds <= 86400 ? seconds : null }
   }
   const reps = t.match(/^(?:x\s*)?(\d+)$/)
-  return { reps: reps ? Number(reps[1]) : null, duration_seconds: null }
+  return { reps: reps && Number(reps[1]) <= 100_000 ? Number(reps[1]) : null, duration_seconds: null }
 }
 
 /** The amount as typed back: "10", "3 min", "45 s", or "". */

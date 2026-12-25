@@ -233,6 +233,8 @@ export function toggleDone(s: LiveSession, setKey: string): LiveSession {
 /** A value typed into a set's weight or reps box. The set stops being last time's suggestion:
  * the other value stays, now as the person's own. */
 export function setValue(s: LiveSession, setKey: string, field: 'weight' | 'reps', value: string): LiveSession {
+  // A keystroke that would make a number the server can't store isn't taken.
+  if (!(field === 'reps' ? /^\d{0,4}$/ : /^\d{0,4}(\.\d*)?$/).test(value)) return s
   return {
     ...s,
     exercises: s.exercises.map((e) => {

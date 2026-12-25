@@ -431,15 +431,19 @@ class WorkoutExercisesIn(BaseModel):
     exercises: list[PlanExercise]
 
 
+# Far above anything real, and low enough that the database can always store it.
+MOST = 100_000
+
+
 class ManualWarmupSet(BaseModel):
-    weight_kg: float = Field(ge=0)
-    reps: Optional[int] = Field(default=None, ge=0)
+    weight_kg: float = Field(ge=0, le=MOST)
+    reps: Optional[int] = Field(default=None, ge=0, le=MOST)
     notes: Optional[str] = None
 
 
 class ManualSet(BaseModel):
-    weight_kg: Optional[float] = Field(default=None, ge=0)
-    reps: Optional[int] = Field(default=None, ge=0)
+    weight_kg: Optional[float] = Field(default=None, ge=0, le=MOST)
+    reps: Optional[int] = Field(default=None, ge=0, le=MOST)
     rpe: Optional[float] = None
     notes: Optional[str] = None
 
@@ -479,6 +483,22 @@ class ManualSessionIn(BaseModel):
     warmup: list[ManualMovement] = []
     cooldown: list[ManualMovement] = []
     exercises: list[ManualExercise] = Field(min_length=1)
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_nul_characters(cls, value):
+        """A pasted note can carry one; the database can't store it."""
+        return _without_nul(value)
+
+
+def _without_nul(value):
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, list):
+        return [_without_nul(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _without_nul(v) for k, v in value.items()}
+    return value
 
 
 class SessionSaved(BaseModel):

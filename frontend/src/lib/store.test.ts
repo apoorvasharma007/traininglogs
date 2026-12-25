@@ -75,4 +75,19 @@ describe('outbox', () => {
     expect(sent).toHaveBeenCalledTimes(1)
     expect(await get('sessions-to-send:a@b.c')).toEqual([session('one'), session('two')])
   })
+
+  it('keeps trying on its own while a session is waiting', async () => {
+    const { startOutbox } = await import('@/lib/store')
+    sent.mockRejectedValueOnce(new ApiError(503, 'Down')).mockResolvedValue(undefined)
+    await enqueue(session('one'))
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const stop = startOutbox()
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
+    await vi.waitFor(async () => {
+      vi.advanceTimersByTime(60_000)
+      expect(await get('sessions-to-send:a@b.c')).toEqual([])
+    })
+    stop()
+    vi.useRealTimers()
+  })
 })
