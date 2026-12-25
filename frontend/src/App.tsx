@@ -103,6 +103,8 @@ export default function App() {
             <Route path="/progress/:kind/:id" component={Lift} />
             <Route path="/history" component={History} />
             <Route path="/history/:id" component={SessionView} />
+            {/* The same lift screen, opened from a session, so back returns there. */}
+            <Route path="/history/:session/progress/:kind/:id" component={Lift} />
             <Route path="/settings" component={Settings} />
             <Route path="/log" component={LogFromNotes} />
             <Route path="/review/:id" component={Review} />
