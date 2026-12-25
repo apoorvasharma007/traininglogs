@@ -10,7 +10,7 @@ import NameSheet from '@/components/NameSheet'
 import { LoadError, Loading } from '@/components/QueryStatus'
 import ScreenHeader from '@/components/ScreenHeader'
 import Sheet from '@/components/Sheet'
-import { useEditingFlag } from '@/lib/editing'
+import { useDraft, useEditingFlag } from '@/lib/editing'
 import { dayLabel } from '@/lib/format'
 import { usePrograms, useProgram, useProgramChange, workoutName } from '@/lib/programs'
 import type { Program as ProgramT, Workout } from '@/lib/types'
@@ -23,7 +23,7 @@ export default function Program({ params }: { params: { id: string } }) {
   const change = useProgramChange(params.id)
   const [, navigate] = useLocation()
   // While editing, renaming and reordering change only this draft; Save writes it.
-  const [draft, setDraft] = useState<{ name: string; order: string[] } | null>(null)
+  const [draft, setDraft] = useDraft<{ name: string; order: string[] }>(params.id)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const editing = draft != null

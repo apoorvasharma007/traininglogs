@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Loading } from '@/components/QueryStatus'
 import ScreenError from '@/components/ScreenError'
 import TabBar from '@/components/TabBar'
-import { useIsEditing } from '@/lib/editing'
+import { forgetDrafts, useIsEditing } from '@/lib/editing'
 import { useSignedIn } from '@/lib/auth'
 import { flush, startOutbox } from '@/lib/store'
 import { api } from '@/lib/api'
@@ -64,6 +64,7 @@ export default function App() {
   useEffect(() => {
     if (!email) {
       queryClient.clear()
+      forgetDrafts()
       return
     }
     queryClient.invalidateQueries()

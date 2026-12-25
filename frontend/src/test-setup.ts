@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach } from 'vitest'
+import { forgetDrafts } from '@/lib/editing'
 import { resetOutboxForTests } from '@/lib/store'
 
 // jsdom lacks matchMedia, which the drawer (vaul) reads.
@@ -27,6 +28,8 @@ if (!Element.prototype.setPointerCapture) {
 
 // The send queue keeps its state in memory; a send left running by one test must not leak into the next.
 afterEach(() => resetOutboxForTests())
+// Unsaved edits are kept in memory the same way.
+afterEach(() => forgetDrafts())
 
 // Every test starts signed in, with a pass that won't need renewing; sign-in tests sign out first.
 beforeEach(() => {
