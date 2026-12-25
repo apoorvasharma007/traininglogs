@@ -21,7 +21,11 @@ import {
   addExercise,
   liveTitle,
   updateExercise,
+  addLasts,
+  lastsToAsk,
+  missingBox,
 } from './session'
+import { refKey } from './exercises'
 import type { Workout } from './types'
 import { named } from '@/test-utils'
 
@@ -348,4 +352,67 @@ describe('what a set box accepts', () => {
     '%s typed as %j never becomes a bigger number', (field, typedText, box) => {
       expect(keys(field, typedText)).toBe(box)
     })
+})
+
+describe('last time, arriving after the session opened', () => {
+  const opened = () => startFromWorkout(workout, '1 · Bench', 'p1', [], now)
+
+  it('fills the sets nobody has touched', () => {
+    const s = addLasts(opened(), lastsToAsk(opened()).map(refKey), lasts)
+    expect(s.exercises[0].sets.map((x) => [x.weight, x.reps, x.ghost]))
+      .toEqual(startFromWorkout(workout, '1 · Bench', 'p1', lasts, now).exercises[0].sets.map((x) => [x.weight, x.reps, x.ghost]))
+    expect(lastsToAsk(s)).toEqual([])
+  })
+
+  it('leaves what was typed or ticked before it arrived', () => {
+    let s = opened()
+    const [first, second] = s.exercises[0].sets
+    s = setValue(toggleDone(s, first.key), second.key, 'weight', '100')
+    const after = addLasts(s, lastsToAsk(s).map(refKey), lasts)
+    expect(after.exercises[0].sets[0]).toMatchObject({ weight: '', done: true })
+    expect(after.exercises[0].sets[1]).toMatchObject({ weight: '100' })
+  })
+
+  it('reaches an exercise added later and named after', () => {
+    const added = addExercise(startBlank(now))
+    let s = switchExercise(added.session, added.exKey, named('Squat'))
+    expect(lastsToAsk(s).map(refKey)).toEqual([refKey(named('Squat'))])
+    s = addLasts(s, [refKey(named('Squat'))], lasts)
+    expect(s.exercises[0].sets[0]).toMatchObject({ ghost: true, weight: String(lasts[0].sets[0].weight_kg) })
+  })
+
+  it('drops the old exercise\'s weights when one is renamed', () => {
+    const before = startFromWorkout(workout, '1 · Bench', 'p1', lasts, now)
+    const s = switchExercise(before, before.exercises[0].key, named('Never Logged'))
+    expect(s.exercises[0].sets.map((x) => x.weight)).toEqual(s.exercises[0].sets.map(() => ''))
+    expect(s.exercises[0].lastNote).toBeNull()
+  })
+
+  it('gives a repeated session the newer numbers, or its own until they arrive', () => {
+    const repeat = startFromPast({
+      focus: null,
+      exercises: [{ ...named('Squat'), notes: 'old', warmup_sets: [], sets: [{ number: 1, weight_kg: 60, reps_full: 8 }] }],
+    } as never, now)
+    expect(repeat.exercises[0].sets[0]).toMatchObject({ weight: '60', reps: '8' })
+    const newer = addLasts(repeat, [refKey(named('Squat'))], lasts)
+    expect(newer.exercises[0].sets[0].weight).toBe(String(lasts[0].sets[0].weight_kg))
+    expect(newer.exercises[0].lastNote).toBe(lasts[0].notes)
+  })
+})
+
+describe('the box a set still needs', () => {
+  const set = (patch: object) => ({ ...addExercise(startBlank(now)).session.exercises[0].sets[0], ...patch })
+
+  it('goes by what the exercise measures', () => {
+    expect(missingBox(set({}), ['weight', 'reps'])).toBe('weight')
+    expect(missingBox(set({ weight: '0' }), ['weight', 'reps'])).toBe('reps')
+    expect(missingBox(set({}), ['reps'])).toBe('reps')
+    expect(missingBox(set({}), ['time'])).toBeNull()
+    expect(missingBox(set({}), [])).toBeNull()
+  })
+
+  it('lets a warm-up go without reps, not without its weight', () => {
+    expect(missingBox(set({ kind: 'warmup', weight: '20' }), ['weight', 'reps'])).toBeNull()
+    expect(missingBox(set({ kind: 'warmup', reps: '5' }), ['weight', 'reps'])).toBe('weight')
+  })
 })

@@ -2,7 +2,7 @@ import { clear } from 'idb-keyval'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { startSession } from './startSession'
 import { loadSession } from './store'
-import { fakeApi, named } from '@/test-utils'
+import { named } from '@/test-utils'
 
 const workout = {
   id: 'w1', position: 1, name: 'Bench', last_done: null, warmup: [], cooldown: [],
@@ -12,32 +12,18 @@ const workout = {
 describe('startSession', () => {
   beforeEach(() => clear())
 
-  it('a slow start never replaces a session started meanwhile', async () => {
-    fakeApi({})
-    let answer: (() => void) | undefined
-    vi.stubGlobal('fetch', () => new Promise<Response>((done) => (answer = () => done(new Response('[]')))))
-    const slow = startSession({ program: { id: 'p1' } as never, workout })
+  it('never replaces a session in progress', async () => {
     const adhoc = await startSession('blank')
-    await vi.waitFor(() => expect(answer).toBeDefined())
-    answer!()
-    expect((await slow).clientId).toBe(adhoc.clientId)
+    expect((await startSession({ program: { id: 'p1' } as never, workout })).clientId).toBe(adhoc.clientId)
     expect((await loadSession())?.clientId).toBe(adhoc.clientId)
-    vi.unstubAllGlobals()
   })
 
-  it('starts without last time when that never answers', async () => {
-    fakeApi({})
-    vi.stubGlobal('fetch', () => new Promise<Response>(() => {}))
-    const realWait = setTimeout // lets the phone's database answer between fake seconds
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    let started: string | undefined
-    startSession({ program: { id: 'p1' } as never, workout }).then((s) => (started = s.clientId))
-    for (let i = 0; i < 50 && !started; i++) {
-      await vi.advanceTimersByTimeAsync(1000)
-      await new Promise((done) => realWait(done, 0))
-    }
-    expect(started).toBeDefined()
-    vi.useRealTimers()
+  it('opens without waiting on the server', async () => {
+    const server = vi.fn(() => new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', server)
+    const s = await startSession({ program: { id: 'p1' } as never, workout })
+    expect(s.exercises[0].sets.map((x) => x.reps)).toEqual(['2', '2'])
+    expect(server).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
   })
 })

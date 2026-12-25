@@ -96,6 +96,28 @@ describe('Session', () => {
     expect(await get('sessions-to-send:a@example.com')).toEqual([])
   })
 
+  it('a tick with no weight puts the cursor in the box instead of saving the set', async () => {
+    await saveSession(startFromWorkout(workout, '1 · Bench', 'p1', [], new Date(2026, 9, 4, 10, 0)))
+    fakeApi({
+      'GET /exercises': {
+        library: [{ id: workout.exercises[0].library_exercise_id, name: 'Squat', other_names: [], measures: ['weight', 'reps'] }],
+        mine: [],
+      },
+    })
+    renderApp('/session')
+
+    const tick = await screen.findByRole('button', { name: 'Set 1 done' })
+    const weight = screen.getByLabelText('Weight for set 1')
+    // The exercise list says what a squat logs; wait for it.
+    await waitFor(async () => {
+      await userEvent.click(tick)
+      expect(weight).toHaveFocus()
+    })
+    await userEvent.type(weight, '100')
+    await userEvent.click(tick)
+    expect(tick).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('ticking a working set that already has an effort does not ask again', async () => {
     const live = startFromWorkout(workout, '1 · Bench', 'p1', lasts, new Date(2026, 9, 4, 10, 0))
     const [first] = live.exercises[0].sets.filter((x) => x.kind === 'working')

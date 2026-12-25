@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Parts from '@/components/Parts'
 import { ArrowUpDown, ChevronDown, Flame, MessageSquareText, Pencil, Trash2, X } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
@@ -13,7 +13,7 @@ import EffortSheet, { type EffortTarget } from '@/components/EffortSheet'
 import Sheet from '@/components/Sheet'
 import { useProgram } from '@/lib/programs'
 import { planChanges } from '@/lib/planChanges'
-import { refKey, sameExercise } from '@/lib/exercises'
+import { exercisesQuery, measuresOf, refKey, sameExercise } from '@/lib/exercises'
 import { COOLDOWN_PRESETS, WARMUP_PRESETS } from '@/lib/movements'
 import { WARMUPS, warmupSets } from '@/lib/warmup'
 import {
@@ -45,6 +45,7 @@ import {
   type LiveSession,
 } from '@/lib/session'
 import { enqueue, flush, useLiveSession } from '@/lib/store'
+import { useLastTimes } from './useLastTimes'
 import { setLastFinished } from '@/screens/session/finished'
 import type { Program } from '@/lib/types'
 import ExerciseCard from './ExerciseCard'
@@ -81,6 +82,8 @@ export default function Session() {
   // Kept loaded while the session is open, so Save finds the plan to compare against without
   // waiting on the server, which may be starting up after a long workout.
   useProgram(session?.programId ?? null)
+  useLastTimes(session, update)
+  const exerciseList = useQuery(exercisesQuery).data
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15_000)
@@ -222,6 +225,7 @@ export default function Session() {
             <ExerciseCard
               key={ex.key}
               exercise={ex}
+              measures={measuresOf(ex, exerciseList)}
               onOpenSet={(set) => open(ex.key, set.key)}
               onValue={(set, field, value, filled) => {
                 const next = setValue(s, set.key, field, value)
@@ -249,7 +253,7 @@ export default function Session() {
               }}
               onAddSet={() => change(addSet(s, ex.key).session)}
               onMenu={() => setMenuFor(ex)}
-              onRename={(exercise) => change(updateExercise(s, ex.key, { ...exercise, naming: false }))}
+              onRename={(exercise) => change(updateExercise(switchExercise(s, ex.key, exercise), ex.key, { naming: false }))}
               onSwitch={() => setSwitchFor(ex)}
               onNote={(note) => change(updateExercise(s, ex.key, { note }))}
             />

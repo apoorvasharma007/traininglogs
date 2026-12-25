@@ -26,29 +26,21 @@ function detailOf(body: unknown): string {
   return 'Something went wrong on our side. Try again in a minute.'
 }
 
-/** What `request` gives, or nothing if it fails or hasn't answered within `ms`: for an extra that
- *  mustn't hold up logging. */
-export function within<T>(ms: number, request: Promise<T>): Promise<T | undefined> {
-  return new Promise((done) => {
-    const timer = setTimeout(() => done(undefined), ms)
-    request.catch(() => undefined).then((value) => {
-      clearTimeout(timer)
-      done(value)
-    })
-  })
-}
+// A request that never answers would otherwise wait forever: browsers set no limit of their own.
+const TIMEOUT_MS = 30_000
 
 export async function api<T>(
   path: string,
   init?: { method?: string; body?: unknown; timeoutMs?: number },
 ): Promise<T> {
   const token = await accessToken()
+  const signal = AbortSignal.timeout(init?.timeoutMs ?? TIMEOUT_MS)
+  const tooSlow = () => new ShownError('The server took too long to answer. Try again.')
   let res: Response
   try {
     res = await fetch(path, {
       method: init?.method ?? 'GET',
-      // A request that never answers would otherwise wait forever (no timeout by default).
-      signal: init?.timeoutMs ? AbortSignal.timeout(init.timeoutMs) : undefined,
+      signal,
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),
     })
@@ -56,10 +48,12 @@ export async function api<T>(
     // fetch rejects with a TypeError when the request never reaches the server; each browser
     // words it differently ("Load failed", "Failed to fetch").
     if (e instanceof TypeError) throw new ShownError('No connection. Check your internet and try again.')
-    if (e instanceof DOMException && e.name === 'TimeoutError') throw new ShownError('The server took too long to answer. Try again.')
+    if (e instanceof DOMException && e.name === 'TimeoutError') throw tooSlow()
     throw e
   }
   const body: unknown = await res.json().catch(() => null)
+  // The limit also covers reading the answer, which can stall after it has started.
+  if (signal.aborted) throw tooSlow()
   // The pass was refused: the sign-in screen takes over.
   if (res.status === 401) signedOutByServer()
   if (!res.ok) throw new ApiError(res.status, detailOf(body), body)

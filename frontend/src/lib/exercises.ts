@@ -33,6 +33,14 @@ export function liftPath(e: ExerciseRef): string {
   return `/progress/${e.library_exercise_id ? 'library' : 'custom'}/${refKey(e)}`
 }
 
+/** What a set of this exercise logs; nothing when the list isn't here or doesn't say. One of your
+ *  own that's linked to a library exercise logs what that one does. */
+export function measuresOf(e: ExerciseRef, list: ExercisesOut | undefined) {
+  const own = list?.mine.find((x) => x.id === e.custom_exercise_id)
+  const libraryId = e.library_exercise_id ?? own?.linked_library_exercise_id
+  return list?.library.find((x) => x.id === libraryId)?.measures ?? own?.measures ?? []
+}
+
 /** The library and your own exercises. Downloaded when the app opens and kept, so the picker
  *  still lists them when the signal drops mid-workout. */
 export const exercisesQuery = {

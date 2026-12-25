@@ -1,12 +1,13 @@
 import { ArrowLeftRight, Check, ChevronDown, Clock, Ellipsis, MessageSquareText } from 'lucide-react'
 import { Chevron } from '@/components/Collapse'
 import { AnimatePresence, motion } from 'motion/react'
-import { type FocusEvent, useState } from 'react'
+import { type FocusEvent, type MouseEvent, useState } from 'react'
 import EffortBars from '@/components/EffortBars'
 import ExercisePicker from '@/components/ExercisePicker'
 import NoteBox from '@/components/NoteBox'
 import NumberBox from '@/components/NumberBox'
-import { type LiveExercise, type LiveSet, unpicked } from '@/lib/session'
+import type { Measure } from '@/lib/lists'
+import { type LiveExercise, type LiveSet, missingBox, unpicked } from '@/lib/session'
 import type { NamedExercise } from '@/lib/types'
 import ColumnHead from '@/components/ColumnHead'
 import { BTN } from '@/lib/ui'
@@ -17,6 +18,7 @@ const grey = (set: LiveSet, field: 'weight' | 'reps') => set.ghost && set.own !=
 /** One exercise in the session: last time's note, today's note, and its sets. */
 export default function ExerciseCard({
   exercise,
+  measures,
   onOpenSet,
   onValue,
   onTick,
@@ -30,6 +32,8 @@ export default function ExerciseCard({
   onNote,
 }: {
   exercise: LiveExercise
+  /** What its sets log, which says the boxes a set needs before it can be ticked. */
+  measures: Measure[]
   onOpenSet: (set: LiveSet) => void
   /** `filled`: a tap took the grey number, so the keyboard never opened and leaving won't follow. */
   onValue: (set: LiveSet, field: 'weight' | 'reps', value: string, filled?: boolean) => void
@@ -52,6 +56,15 @@ export default function ExerciseCard({
   const labels = e.sets.map((x, i) =>
     x.kind === 'warmup' ? 'W' : String(e.sets.slice(0, i + 1).filter((y) => y.kind === 'working').length),
   )
+
+  // With a needed box empty, the tick puts the cursor there instead of saving a set without it.
+  function tapTick(ev: MouseEvent<HTMLButtonElement>, set: LiveSet) {
+    const missing = set.done ? null : missingBox(set, measures)
+    if (!missing) return onTick(set)
+    const [weight, reps] = ev.currentTarget.closest('[data-set]')!.querySelectorAll('input')
+    const box = missing === 'weight' ? weight : reps
+    box.focus()
+  }
 
   return (
     <section id={`ex-${e.key}`} className="scroll-mt-28 overflow-hidden rounded-2xl border border-border bg-card">
@@ -160,7 +173,7 @@ export default function ExerciseCard({
                     <NumberBox label={`Reps for set ${label}`} inputMode="numeric" done={set.done}
                       value={grey(set, 'reps') ? '' : set.reps} placeholder={grey(set, 'reps') && set.reps ? set.reps : 'reps'} fillable={grey(set, 'reps') && !!set.reps}
                       onChange={(v, filled) => onValue(set, 'reps', v, filled)} onBlur={leave} />
-                    <button type="button" onClick={() => onTick(set)} aria-label={`Set ${label} done`} aria-pressed={set.done}
+                    <button type="button" onClick={(ev) => tapTick(ev, set)} aria-label={`Set ${label} done`} aria-pressed={set.done}
                       className="flex size-12 items-center justify-center">
                       <motion.span key={String(set.done)} initial={{ scale: set.done ? 0.6 : 1 }} animate={{ scale: 1 }}
                         transition={{ type: 'spring', stiffness: 520, damping: 14 }}
