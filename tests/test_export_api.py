@@ -21,6 +21,8 @@ HEADERS = auth()
 SESSION = {
     "date": "3000-01-01",
     "focus": "Strength",
+    "warmup": [{"number": 1, "name": "Easy walk", "duration_seconds": 300}, {"number": 2, "name": "Arm circles", "reps": 10}],
+    "cooldown": [{"number": 1, "name": "Hip flexor stretch"}],
     "exercises": [{
         "number": 1, "name": "Squat", "notes": "felt good",
         "warmup_sets": [{"number": 1, "weight_kg": 60.0, "rep_count": 5}],
@@ -53,11 +55,15 @@ def test_csv_has_one_line_per_set_warm_ups_first(client) -> None:
     assert 'filename="traininglogs-' in r.headers["content-disposition"]
     rows = list(csv.DictReader(io.StringIO(r.text)))
     assert [(x["exercise"], x["set_kind"], x["weight_kg"], x["reps"], x["rpe"]) for x in rows] == [
+        ("Easy walk", "session_warmup", "", "", ""),
+        ("Arm circles", "session_warmup", "", "10", ""),
         ("Squat", "warmup", "60.0", "5", ""),
         ("Squat", "working", "100.0", "5", "8.0"),
         ("Squat", "working", "102.5", "4", ""),
+        ("Hip flexor stretch", "session_cooldown", "", "", ""),
     ]
-    assert rows[0]["date"] == "3000-01-01" and rows[0]["session"] == "Strength" and rows[0]["exercise_notes"] == "felt good"
+    assert rows[0]["duration_seconds"] == "300" and rows[0]["exercise_number"] == ""
+    assert rows[0]["date"] == "3000-01-01" and rows[0]["session"] == "Strength" and rows[2]["exercise_notes"] == "felt good"
 
 
 def test_json_nests_sets_in_exercises_in_sessions(client) -> None:
@@ -67,6 +73,10 @@ def test_json_nests_sets_in_exercises_in_sessions(client) -> None:
     assert set(body) == {"exported_at", "app_version", "sessions", "programs"}
     [session] = body["sessions"]
     assert (session["date"], session["name"]) == ("3000-01-01", "Strength")
+    assert [(m["name"], m["reps"], m["duration_seconds"]) for m in session["warmup"]] == [
+        ("Easy walk", None, 300), ("Arm circles", 10, None),
+    ]
+    assert [m["name"] for m in session["cooldown"]] == ["Hip flexor stretch"]
     [squat] = session["exercises"]
     assert [(x["kind"], x["weight_kg"], x["reps"]) for x in squat["sets"]] == [
         ("warmup", 60.0, 5), ("working", 100.0, 5), ("working", 102.5, 4),
