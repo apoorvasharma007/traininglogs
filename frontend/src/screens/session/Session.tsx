@@ -14,6 +14,7 @@ import Sheet from '@/components/Sheet'
 import { api } from '@/lib/api'
 import { useProgram } from '@/lib/programs'
 import { planChanges } from '@/lib/planChanges'
+import { refKey, sameExercise } from '@/lib/exercises'
 import { COOLDOWN_PRESETS, WARMUP_PRESETS } from '@/lib/movements'
 import { WARMUPS, warmupSets } from '@/lib/warmup'
 import {
@@ -253,7 +254,7 @@ export default function Session() {
               }}
               onAddSet={() => change(addSet(s, ex.key).session)}
               onMenu={() => setMenuFor(ex)}
-              onRename={(name) => change(updateExercise(s, ex.key, { name, naming: false }))}
+              onRename={(exercise) => change(updateExercise(s, ex.key, { ...exercise, naming: false }))}
               onSwitch={() => setSwitchFor(ex)}
               onNote={(note) => change(updateExercise(s, ex.key, { note }))}
             />
@@ -326,9 +327,9 @@ export default function Session() {
             <span className={SHEET_TITLE}>Alternatives</span>
             <MenuGroup>
               {switchFor.choices
-                .filter((c) => c.trim().toLowerCase() !== switchFor.name.trim().toLowerCase())
+                .filter((c) => !sameExercise(c, switchFor))
                 .map((c) => (
-                  <MenuItem key={c} label={c} onClick={() => { change(switchExercise(s, switchFor.key, c)); setSwitchFor(null) }} />
+                  <MenuItem key={refKey(c)} label={c.name} onClick={() => { change(switchExercise(s, switchFor.key, c)); setSwitchFor(null) }} />
                 ))}
             </MenuGroup>
           </>

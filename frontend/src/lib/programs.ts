@@ -2,6 +2,7 @@
 // is named and summarised on screen.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { refOf } from '@/lib/exercises'
 import type { PlanExercise, Program, ProgramTemplate, Workout } from '@/lib/types'
 
 /** A workout's name everywhere it's shown: the name it was given, or "Workout N" without one. */
@@ -14,7 +15,7 @@ export function workoutName(w: Pick<Workout, 'position' | 'name'>): string {
 
 /** "or Bench press", "or Deadlift or Barbell Clean"; empty without alternatives. */
 export function choicesText(e: PlanExercise): string {
-  return e.alternatives.map((a) => `or ${a}`).join(' ')
+  return e.alternatives.map((a) => `or ${a.name}`).join(' ')
 }
 
 /** "2 warm-up · 3 × 2", "3 sets", "1 × max". */
@@ -24,6 +25,11 @@ export function workingText(e: PlanExercise): string {
   return reps != null ? `${e.working_sets} × ${reps}` : `${e.working_sets} ${e.working_sets === 1 ? 'set' : 'sets'}`
 }
 
+
+/** A workout's exercises as a save sends them: ids and targets, no names. */
+export function planBody(exercises: PlanExercise[]) {
+  return exercises.map(({ name: _name, alternatives, ...e }) => ({ ...e, alternatives: alternatives.map(refOf) }))
+}
 
 export function usePrograms() {
   return useQuery({ queryKey: ['programs'], queryFn: () => api<Program[]>('/programs') })

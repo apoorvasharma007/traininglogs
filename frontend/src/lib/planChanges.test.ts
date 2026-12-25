@@ -5,14 +5,15 @@ import {
   startFromWorkout, switchExercise, toggleDone, updateExercise, type LiveSession,
 } from './session'
 import type { Workout } from './types'
+import { named } from '@/test-utils'
 
 const workout: Workout = {
   id: 'w2', position: 2, name: null, last_done: null,
   warmup: [{ name: 'Easy cardio', reps: null, duration_seconds: 300 }], cooldown: [],
   exercises: [
-    { name: 'Squat', warmup_sets: 2, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] },
-    { name: 'Shoulder Press', warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: ['Bench press'] },
-    { name: 'Calf raise', warmup_sets: 0, working_sets: 3, target_reps: null, amrap: true, alternatives: [] },
+    { ...named('Squat'), warmup_sets: 2, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] },
+    { ...named('Shoulder Press'), warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [named('Bench press')] },
+    { ...named('Calf raise'), warmup_sets: 0, working_sets: 3, target_reps: null, amrap: true, alternatives: [] },
   ],
 }
 // A session that followed the plan, its planned warm-up done.
@@ -37,7 +38,7 @@ describe('changes to save back to the program', () => {
 
   it('a new exercise is offered with its ticked sets, and not at all with none', () => {
     const added = addExercise(start())
-    let s = updateExercise(added.session, added.exKey, { name: 'Face pulls', naming: false })
+    let s = updateExercise(added.session, added.exKey, { ...named('Face pulls'), naming: false })
     const set = addSet(s, added.exKey)
     expect(planChanges(set.session, workout)).toEqual([])
     s = toggleDone(set.session, set.setKey)
@@ -56,23 +57,23 @@ describe('changes to save back to the program', () => {
 
   it('a renamed exercise is one line, unticked, matched by where it came from', () => {
     const s = start()
-    const renamed = updateExercise(s, s.exercises[0].key, { name: 'Sqaut' })
+    const renamed = updateExercise(s, s.exercises[0].key, named('Sqaut'))
     expect(labels(planChanges(renamed, workout))).toEqual([['Squat → Sqaut', false]])
     const plan = applyChanges(workout, planChanges(renamed, workout), new Set(['rename-0']))
-    expect(plan.exercises[0]).toMatchObject({ name: 'Sqaut', warmup_sets: 2, working_sets: 3 })
+    expect(plan.exercises[0]).toMatchObject({ ...named('Sqaut'), warmup_sets: 2, working_sets: 3 })
   })
 
-  it('a different capitalisation is not a rename', () => {
+  it('the same exercise under a newer name is not a rename', () => {
     const s = start()
-    expect(planChanges(updateExercise(s, s.exercises[0].key, { name: 'squat ' }), workout)).toEqual([])
+    expect(planChanges(updateExercise(s, s.exercises[0].key, { name: 'Back Squat' }), workout)).toEqual([])
   })
 
   it('switching to an alternative offers to make it the main exercise, unticked', () => {
     const s = start()
-    const switched = switchExercise(s, s.exercises[1].key, 'Bench press')
+    const switched = switchExercise(s, s.exercises[1].key, named('Bench press'))
     expect(labels(planChanges(switched, workout))).toEqual([['Make Bench press the main exercise', false]])
     const plan = applyChanges(workout, planChanges(switched, workout), new Set(['main-1']))
-    expect(plan.exercises[1]).toMatchObject({ name: 'Bench press', alternatives: ['Shoulder Press'] })
+    expect(plan.exercises[1]).toMatchObject({ ...named('Bench press'), alternatives: [named('Shoulder Press')] })
   })
 
   it('a warm-up set template keeps the planned count; only its ticked extras add', () => {
@@ -146,7 +147,7 @@ describe('changes to save back to the program', () => {
 
   it('an exercise added in the session does not count as a new order', () => {
     const added = addExercise(start())
-    let s = updateExercise(added.session, added.exKey, { name: 'Face pulls', naming: false })
+    let s = updateExercise(added.session, added.exKey, { ...named('Face pulls'), naming: false })
     const [squat, press, calf] = s.exercises.map((e) => e.key)
     s = reorderExercises(s, [squat, added.exKey, press, calf]) // Squat, Face pulls, Shoulder Press, Calf raise
     expect(planChanges(s, workout).some((c) => c.type === 'order')).toBe(false)
@@ -161,7 +162,7 @@ describe('changes to save back to the program', () => {
     let s = start()
     s = removeExercise(s, s.exercises[2].key)
     const added = addExercise(s)
-    s = updateExercise(added.session, added.exKey, { name: 'Face pulls', naming: false })
+    s = updateExercise(added.session, added.exKey, { ...named('Face pulls'), naming: false })
     const set = addSet(s, added.exKey)
     s = toggleDone(set.session, set.setKey)
     const changes = planChanges(s, workout)

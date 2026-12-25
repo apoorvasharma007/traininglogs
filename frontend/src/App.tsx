@@ -90,7 +90,7 @@ export default function App() {
             <Route path="/programs/:id" component={Program} />
             <Route path="/programs/:id/workouts/:wid" component={WorkoutPlan} />
             <Route path="/progress" component={Progress} />
-            <Route path="/progress/:name" component={Lift} />
+            <Route path="/progress/:kind/:id" component={Lift} />
             <Route path="/history" component={History} />
             <Route path="/history/:id" component={SessionView} />
             <Route path="/settings" component={Settings} />

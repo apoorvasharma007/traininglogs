@@ -1,6 +1,11 @@
 // Shapes of the API's replies, mirroring src/traininglogs/api/schemas.py. Only the fields the
 // screens read are listed.
 
+/** Which exercise: a library exercise or one of the person's custom exercises. Exactly one id is
+ *  set once an exercise is picked; names are only for showing. */
+export type ExerciseRef = { library_exercise_id: string | null; custom_exercise_id: string | null }
+export type NamedExercise = ExerciseRef & { name: string }
+
 export type SessionSummary = {
   session_id: string
   date: string
@@ -26,9 +31,8 @@ export type WorkingSet = {
   notes: string | null
 }
 
-export type SessionExercise = {
+export type SessionExercise = NamedExercise & {
   number: number
-  name: string
   notes: string | null
   sets: WorkingSet[]
   warmup_sets: WarmupSet[]
@@ -46,9 +50,8 @@ export type SessionDetail = Pick<SessionSummary, 'program_name' | 'workout_posit
 
 export type LiftMetric = 'estimated_max' | 'bodyweight_reps'
 
-export type LiftSummary = {
-  name: string
-  measure: LiftMetric
+export type LiftSummary = NamedExercise & {
+  metric: LiftMetric
   sessions: number
   latest: number | null
   best: number | null
@@ -125,13 +128,12 @@ export type EditReply = {
   created_path: string | null
 }
 
-export type PlanExercise = {
-  name: string
+export type PlanExercise = NamedExercise & {
   warmup_sets: number
   working_sets: number
   target_reps: number | null
   amrap: boolean
-  alternatives: string[] // other exercises that can take this line's place
+  alternatives: NamedExercise[] // other exercises that can take this line's place
 }
 
 /** A warm-up or cool-down movement: reps, a duration, or neither. */
@@ -169,6 +171,6 @@ export type ProgramTemplate = {
 /** `GET /exercises`: the shared library and the person's own exercises. */
 export type ExercisesOut = {
   library: { id: string; name: string; other_names: string[] }[]
-  // Linked when exercise_id is set, custom when it has a primary muscle, otherwise unrecognized.
-  mine: { id: string; name: string; exercise_id: string | null; primary_muscles: string[] }[]
+  // Linked when linked_library_exercise_id is set, custom when it has a primary muscle, otherwise unrecognized.
+  mine: { id: string; name: string; linked_library_exercise_id: string | null; primary_muscles: string[] }[]
 }

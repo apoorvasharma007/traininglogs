@@ -23,6 +23,7 @@ import {
   updateExercise,
 } from './session'
 import type { Workout } from './types'
+import { named } from '@/test-utils'
 
 const workout: Workout = {
   id: 'w1',
@@ -30,18 +31,18 @@ const workout: Workout = {
   name: 'Bench',
   last_done: null, warmup: [], cooldown: [],
   exercises: [
-    { name: 'Squat', warmup_sets: 1, working_sets: 3, target_reps: 2, amrap: false, alternatives: [] },
-    { name: 'Chinups', warmup_sets: 0, working_sets: 1, target_reps: null, amrap: true, alternatives: [] },
-    { name: 'Deadlift', warmup_sets: 0, working_sets: 1, target_reps: 5, amrap: false, alternatives: [] },
+    { ...named('Squat'), warmup_sets: 1, working_sets: 3, target_reps: 2, amrap: false, alternatives: [] },
+    { ...named('Chinups'), warmup_sets: 0, working_sets: 1, target_reps: null, amrap: true, alternatives: [] },
+    { ...named('Deadlift'), warmup_sets: 0, working_sets: 1, target_reps: 5, amrap: false, alternatives: [] },
   ],
 }
 const lasts: LastExercise[] = [
   {
-    name: 'squat', date: '2026-10-02', notes: 'better depth',
+    ...named('squat'), date: '2026-10-02', notes: 'better depth',
     warmup_sets: [{ weight_kg: 80, reps: null, notes: null }],
     sets: [{ weight_kg: 120, reps: 2, notes: null }, { weight_kg: 125, reps: 2, notes: null }],
   },
-  { name: 'Chinups', date: '2026-09-28', notes: null, warmup_sets: [], sets: [{ weight_kg: 0, reps: 19, notes: null }] },
+  { ...named('Chinups'), date: '2026-09-28', notes: null, warmup_sets: [], sets: [{ weight_kg: 0, reps: 19, notes: null }] },
 ]
 const now = new Date(2026, 9, 4, 10, 0)
 
@@ -86,7 +87,8 @@ describe('Finish', () => {
     expect(req.program_workout_id).toBe('w1')
     expect(req.exercises).toEqual([
       {
-        name: 'Squat',
+        library_exercise_id: 'id-squat',
+        custom_exercise_id: null,
         notes: null,
         warmup_sets: [{ weight_kg: 80, reps: null, notes: null }],
         sets: [{ weight_kg: 122.5, reps: 2, rpe: 8, notes: 'fast' }],
@@ -116,17 +118,17 @@ describe('the set drawer', () => {
 })
 
 describe('alternatives', () => {
-  const line = { name: 'Shoulder Press', warmup_sets: 1, working_sets: 2, target_reps: 5, amrap: false, alternatives: ['Bench press'] }
+  const line = { ...named('Shoulder Press'), warmup_sets: 1, working_sets: 2, target_reps: 5, amrap: false, alternatives: [named('Bench press')] }
   const w = { ...workout, exercises: [line] }
   const lasts: LastExercise[] = [
-    { name: 'Shoulder Press', date: '2026-10-02', notes: 'easy', warmup_sets: [{ weight_kg: 30, reps: 5, notes: null }], sets: [{ weight_kg: 60, reps: 5, notes: null }] },
-    { name: 'Bench press', date: '2026-09-30', notes: 'still hard', warmup_sets: [{ weight_kg: 40, reps: 5, notes: null }], sets: [{ weight_kg: 90, reps: 2, notes: null }, { weight_kg: 87.5, reps: 2, notes: null }] },
+    { ...named('Shoulder Press'), date: '2026-10-02', notes: 'easy', warmup_sets: [{ weight_kg: 30, reps: 5, notes: null }], sets: [{ weight_kg: 60, reps: 5, notes: null }] },
+    { ...named('Bench press'), date: '2026-09-30', notes: 'still hard', warmup_sets: [{ weight_kg: 40, reps: 5, notes: null }], sets: [{ weight_kg: 90, reps: 2, notes: null }, { weight_kg: 87.5, reps: 2, notes: null }] },
   ]
 
   it('starts with the first exercise and keeps every choice', () => {
     const s = startFromWorkout(w, 't', 'p1', lasts, now)
     expect(s.exercises[0].name).toBe('Shoulder Press')
-    expect(s.exercises[0].choices).toEqual(['Shoulder Press', 'Bench press'])
+    expect(s.exercises[0].choices).toEqual([named('Shoulder Press'), named('Bench press')])
     expect(s.exercises[0].sets.map((x) => x.weight)).toEqual(['30', '60', '60'])
   })
 
@@ -134,7 +136,7 @@ describe('alternatives', () => {
     let s = startFromWorkout(w, 't', 'p1', lasts, now)
     const ex = s.exercises[0]
     s = toggleDone(s, ex.sets[0].key)
-    s = switchExercise(s, ex.key, 'Bench press')
+    s = switchExercise(s, ex.key, named('Bench press'))
     const after = s.exercises[0]
     expect(after.name).toBe('Bench press')
     expect(after.lastNote).toBe('still hard')
@@ -201,7 +203,7 @@ describe('doing a past session again', () => {
       session_id: 's1', date: '2026-10-02', program: null, focus: null, duration_minutes: 40, notes: null,
       program_name: null, workout_position: null, workout_name: null, source_kind: 'manual' as const,
       exercises: [{
-        number: 1, name: 'Squat', notes: 'better depth',
+        number: 1, ...named('Squat'), notes: 'better depth',
         warmup_sets: [{ number: 1, weight_kg: 80, rep_count: 3, notes: null }],
         sets: [{ number: 1, weight_kg: 125, reps_full: 2, reps_partial: null, left_reps_full: null, right_reps_full: null, rpe: 9, notes: null }],
       }],
@@ -309,7 +311,7 @@ describe("an ad-hoc session's name", () => {
     s = addExercise(s).session
     expect(liveTitle(s)).toBe('Ad-hoc Workout')
     for (const name of ['Squat', 'Bench Press', 'Rows']) {
-      s = updateExercise(s, s.exercises.at(-1)!.key, { name, naming: false })
+      s = updateExercise(s, s.exercises.at(-1)!.key, { ...named(name), naming: false })
       s = addExercise(s).session
     }
     expect(liveTitle(s)).toBe('Squat, Bench Press and 1 more')

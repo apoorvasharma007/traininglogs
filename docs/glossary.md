@@ -23,7 +23,7 @@ term to them. Where the app shows a different label, that's noted too. Agreed wi
 |---|---|---|---|
 | session | What you actually did on one occasion, saved. | `workout_sessions`; `TrainingSession`; `/sessions` | workout session, training session, workout |
 | live session | A session you log set by set while training, in the app. Saved with no confirmation card. | `ManualSessionIn`; `kind = 'manual'`; app label "Session in Progress" | manual session |
-| exercise | One thing you did in a session, with its sets. | `workout_session_exercises`; `Exercise` | |
+| exercise | One thing you did in a session, with its sets. It points at a library exercise or a custom exercise, exactly one. | `workout_session_exercises`; `Exercise` | |
 | working set | A set that counts toward the exercise's work. | `workout_session_sets`; `WorkingSet` | |
 | warm-up set | A lighter set before an exercise's working sets. | `WarmupSet`; app label "Warm-up Sets" | warmup set, warm-up (alone) |
 | session warm-up | Movements at the start of a session, before the first exercise. | `workout_session_warmups`; `SessionWarmup`; app label "Warm-up" | warm-up (alone) |
@@ -35,9 +35,11 @@ term to them. Where the app shows a different label, that's noted too. Agreed wi
 
 | Term | Meaning | In code | Don't say |
 |---|---|---|---|
-| library exercise | An entry in the shared list everyone draws from, with equipment, movement pattern and muscles. | `exercises` | shared exercise, catalog |
-| custom exercise | A person's own exercise name, linked to a library exercise or not. The app can call these "My exercises". | `user_exercises` | personal exercise |
-| movement pattern | The kind of motion of a library exercise: squat, hip hinge, push, pull, lunge, carry, rotation. | `exercises.movement`; `movement_pattern` in the AI prompt | movement (alone) |
+| library exercise | An entry in the shared list everyone draws from, with equipment, muscles and movement patterns. Only the library loader writes it. | `library_exercises`; `library_exercise_id` | shared exercise, catalog |
+| custom exercise | An exercise a person added because the library had nothing that fits. Only that person sees it. The app can call these "My exercises". | `custom_exercises`; `custom_exercise_id` | personal exercise, user exercise |
+| linked | A custom exercise that points at a library exercise. | `custom_exercises.linked_library_exercise_id` | mapped |
+| counts as | A linked custom exercise counts as its library exercise in History, last time's sets and Progress. | `db/fetch.py` | |
+| movement pattern | The kind of motion of a library exercise: squat, hip hinge, push, pull, lunge, carry, rotation. | `library_exercises.movement_patterns`; `movement_pattern` in the AI prompt | movement (alone) |
 | skill practice | Training for a skill rather than load: calisthenics, rings, juggling, reaction drills, shadow boxing, stretching. | "movement-skill conventions" in `docs/extraction-conventions.md`; `test_movement_skill_conventions.py` | movement skill |
 
 ## Programs

@@ -3,14 +3,15 @@
 // (unticked). Each exercise and movement is matched to the plan line it started from, never by
 // name, so a typo can't reach the program unless it's ticked. Skipped sets are not changes, and
 // weights and reps never go into a plan.
+import { namedExercise, refKey, sameExercise } from '@/lib/exercises'
 import { amountText, parseAmount } from '@/lib/movements'
 import type { LiveMovement, LiveSession, LiveSet, MovementKind } from '@/lib/session'
-import type { Movement, PlanExercise, Workout } from '@/lib/types'
+import type { Movement, NamedExercise, PlanExercise, Workout } from '@/lib/types'
 
 export type PlanChange =
   | { id: string; type: 'sets'; index: number; warmup_sets: number; working_sets: number; label: string; on: boolean }
-  | { id: string; type: 'rename'; index: number; name: string; label: string; on: false }
-  | { id: string; type: 'main'; index: number; name: string; label: string; on: false }
+  | { id: string; type: 'rename'; index: number; exercise: NamedExercise; label: string; on: false }
+  | { id: string; type: 'main'; index: number; exercise: NamedExercise; label: string; on: false }
   | { id: string; type: 'order'; order: number[]; label: string; on: false }
   | { id: string; type: 'remove'; index: number; label: string; on: false }
   | { id: string; type: 'add'; exercise: PlanExercise; label: string; on: true }
@@ -21,7 +22,6 @@ export type PlanChange =
 /** Changes that take something out of the plan, shown in red. */
 export const isRemoval = (c: PlanChange) => c.type === 'remove' || c.type === 'movement-remove'
 
-const key = (name: string) => name.trim().toLowerCase()
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const KIND_LABEL: Record<MovementKind, string> = { warmup: 'Warm-up', cooldown: 'Cool-down' }
 
@@ -34,8 +34,8 @@ export function planChanges(s: LiveSession, w: Workout): PlanChange[] {
   const fromPlan = s.exercises.filter((e) => e.planIndex != null && w.exercises[e.planIndex])
 
   for (const ex of s.exercises) {
-    const name = ex.name.trim()
-    if (!name) continue
+    if (!refKey(ex)) continue // nothing picked yet
+    const { name } = ex
     const warmup = counted(ex.sets, 'warmup')
     const working = counted(ex.sets, 'working')
     const index = ex.planIndex
@@ -47,15 +47,16 @@ export function planChanges(s: LiveSession, w: Workout): PlanChange[] {
       changes.push({
         id: `add-${ex.key}`, type: 'add', on: true,
         label: `Add ${name} (${plural(working, 'set', 'sets')})`,
-        exercise: { name, warmup_sets: warmup, working_sets: working, target_reps: null, amrap: true, alternatives: [] },
+        exercise: { ...namedExercise(ex), warmup_sets: warmup, working_sets: working, target_reps: null, amrap: true, alternatives: [] },
       })
       continue
     }
 
-    if (plan.alternatives.some((a) => key(a) === key(name))) {
-      changes.push({ id: `main-${index}`, type: 'main', index, name, on: false, label: `Make ${name} the main exercise` })
-    } else if (key(plan.name) !== key(name)) {
-      changes.push({ id: `rename-${index}`, type: 'rename', index, name, on: false, label: `${plan.name} → ${name}` })
+    const exercise = namedExercise(ex)
+    if (plan.alternatives.some((a) => sameExercise(a, ex))) {
+      changes.push({ id: `main-${index}`, type: 'main', index, exercise, on: false, label: `Make ${name} the main exercise` })
+    } else if (!sameExercise(plan, ex)) {
+      changes.push({ id: `rename-${index}`, type: 'rename', index, exercise, on: false, label: `${plan.name} → ${name}` })
     }
 
     if (warmup !== plan.warmup_sets || working !== plan.working_sets) {
@@ -136,8 +137,8 @@ export function applyChanges(w: Workout, changes: PlanChange[], chosen: Set<stri
       const rename = at('rename', i)
       const main = at('main', i)
       let line = sets ? { ...p, warmup_sets: sets.warmup_sets, working_sets: sets.working_sets } : p
-      if (rename) line = { ...line, name: rename.name }
-      if (main) line = { ...line, name: main.name, alternatives: [p.name, ...p.alternatives.filter((a) => key(a) !== key(main.name))] }
+      if (rename) line = { ...line, ...rename.exercise }
+      if (main) line = { ...line, ...main.exercise, alternatives: [namedExercise(p), ...p.alternatives.filter((a) => !sameExercise(a, main.exercise))] }
       return { line, i }
     })
   const order = picked.find((c) => c.type === 'order')

@@ -4,8 +4,9 @@ import { type InputHTMLAttributes, type RefObject, useEffect, useMemo, useRef, u
 import CustomExerciseSheet from '@/components/CustomExerciseSheet'
 import { MenuGroup, MenuItem } from '@/components/Menu'
 import { api } from '@/lib/api'
+import { namedExercise, refKey } from '@/lib/exercises'
 import { exerciseSearch } from '@/lib/exerciseSearch'
-import type { ExercisesOut } from '@/lib/types'
+import type { ExercisesOut, NamedExercise } from '@/lib/types'
 
 const TAG = { library: undefined, custom: 'Custom', unrecognized: 'Unrecognized' }
 
@@ -14,7 +15,7 @@ const TAG = { library: undefined, custom: 'Custom', unrecognized: 'Unrecognized'
  *  each passes its own box styling. The keyboard's Enter picks the top row, never the typed text. */
 export default function ExercisePicker({ value, onPick, onChange, onFocus, onBlur, onKeyDown, ...input }: InputHTMLAttributes<HTMLInputElement> & {
   value: string
-  onPick: (name: string) => void
+  onPick: (exercise: NamedExercise) => void
 }) {
   const exercises = useQuery({ queryKey: ['exercises'], queryFn: () => api<ExercisesOut>('/exercises') })
   const search = useMemo(() => exercises.data && exerciseSearch(exercises.data), [exercises.data])
@@ -24,7 +25,7 @@ export default function ExercisePicker({ value, onPick, onChange, onFocus, onBlu
   const room = useListRoom(box, open)
   const typed = value.trim()
   const { results, canAdd } = typed && search ? search(typed) : { results: [], canAdd: !!typed }
-  const pick = (name: string) => { onPick(name); setOpen(false) }
+  const pick = (result: NamedExercise) => { onPick(namedExercise(result)); setOpen(false) }
   const addCustom = () => { setCustom(typed); setOpen(false) }
   return (
     <>
@@ -37,7 +38,7 @@ export default function ExercisePicker({ value, onPick, onChange, onFocus, onBlu
         onKeyDown={(e) => {
           if (e.key === 'Enter' && typed) {
             e.preventDefault()
-            if (results[0]) pick(results[0].name)
+            if (results[0]) pick(results[0])
             else if (canAdd) addCustom()
             return
           }
@@ -48,14 +49,14 @@ export default function ExercisePicker({ value, onPick, onChange, onFocus, onBlu
         <div onMouseDown={(e) => e.preventDefault()} style={{ maxHeight: room }} className="max-h-72 overflow-y-auto overscroll-contain rounded-2xl">
           <MenuGroup>
             {results.map((r, i) => (
-              <MenuItem key={`${r.kind}-${r.name}`} label={r.name} detail={r.matched && `Matches "${r.matched}"`} aside={TAG[r.kind]}
-                active={i === 0} onClick={() => pick(r.name)} />
+              <MenuItem key={refKey(r)} label={r.name} detail={r.matched && `Matches "${r.matched}"`} aside={TAG[r.kind]}
+                active={i === 0} onClick={() => pick(r)} />
             ))}
             {canAdd && <MenuItem icon={Plus} label="Custom" detail={typed} active={!results.length} onClick={addCustom} />}
           </MenuGroup>
         </div>
       )}
-      <CustomExerciseSheet name={custom} onClose={() => setCustom(null)} onSaved={(name) => { setCustom(null); onPick(name) }} />
+      <CustomExerciseSheet name={custom} onClose={() => setCustom(null)} onSaved={(exercise) => { setCustom(null); onPick(exercise) }} />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { ChevronRight, CloudOff, NotebookPen, Plus } from 'lucide-react'
+import { ChevronRight, CloudOff, Plus } from 'lucide-react'
 import Parts from '@/components/Parts'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'wouter'
@@ -141,7 +141,7 @@ export default function Train() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid gap-2.5">
         <button type="button" disabled={starting != null} onClick={() => start('blank', 'blank')}
           className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-4 text-left transition active:scale-[0.98] disabled:opacity-50">
           <span className="flex size-10 items-center justify-center rounded-xl bg-muted"><Plus size={22} aria-hidden /></span>
@@ -150,13 +150,6 @@ export default function Train() {
             <span className="text-[13px] leading-snug text-muted-foreground">Type in exercises as you go</span>
           </span>
         </button>
-        <Link href="/log" className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-4 text-left transition active:scale-[0.98]">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-muted"><NotebookPen size={22} aria-hidden /></span>
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[15px] font-semibold">Wrote It Down Instead?</span>
-            <span className="text-[13px] leading-snug text-muted-foreground">Paste, snap or say it. AI does the rest.</span>
-          </span>
-        </Link>
       </div>
 
       <Link href="/history" className="self-center py-2 text-[13px] font-semibold text-muted-foreground active:opacity-60">

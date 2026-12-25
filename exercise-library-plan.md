@@ -437,7 +437,8 @@ name is what the app shows, never what it matches on.
     gets exercises the library doesn't know.
   - `KEY_LIFTS` (`analytics/key_lifts.py`, lists of Apoorva's spellings) becomes a default list
     of library exercises. `users.key_lifts` and plan `alternatives` store ids, not names.
-  - The AI review card (`screens/review/Review.tsx`) resolves each name with the picker before
+  - Out of Release A (2026-10-28, Apoorva): the AI note path. See "AI parked" below. Was: the AI
+    review card (`screens/review/Review.tsx`) resolves each name with the picker before
     saving.
   - Rename `LiftSummary.measure` to `metric` (server and app), so it can't be confused with the
     library's `measures` (agreed 2026-10-12).
@@ -470,6 +471,13 @@ name is what the app shows, never what it matches on.
   then every History and Progress response compared before and after; only differences listed in
   advance are allowed. Then prod with a same-session yes.
 - Left out of A: the library kept on the phone, and the time and distance boxes in the set row.
+- **AI parked (2026-10-28, Apoorva).** AI is out of Release A and of the release plans for now: it
+  is the least used feature, since every note costs real money. It comes back as app-wide voice
+  logging mid-workout (hold to speak a set and the app logs it, as in the Liftly app), with its own
+  design. Starting point: `ai-layer-design.md` (measured 2026-10-27: a note is 2 + N Haiku 4.5
+  calls, about $0.02; plain name matching gets 42 of 50 AI-read exercises; MCP doesn't fit
+  matching). Until then an AI note can't be saved under F1 (confirm returns 422); how the app
+  shows that in Release A waits on Apoorva.
 
 **Release B, Progress.** The Muscle Volume, Strength, Skills and Not Trained tiles, Profile with
 bodyweight entries, and the library kept on the phone with offline search.
@@ -711,6 +719,18 @@ Context for the next session:
 
 ## ▶ Resume here
 
+**Now (2026-12-25):** F1 is squashed into the local `exercises/library` (nothing pushed). M1 is
+written on `exercises/library-m1-migrate` (`scripts/m1_migrate_exercises.py`, mapping in
+`scripts/m1_mapping.yaml`), suite 844 passed, 0 failed, 0 skipped. Added Back Extension (Weighted) and Reverse Wrist Curl (EZ Bar). Rehearsed on today's
+production copy (`backups/prod-20261225-1523.sql`): all 1,077 session exercises and
+all 102 plan exercises move to the library, 15 alternative rows come back, sessions and sets are
+unchanged, a second run changes nothing. `STARTER_RENAMES` stayed in the loader: it runs before
+M1, and without the renames it would add 32 duplicates. The mapping is approved and the cleanup done. F1 and M1 had an independent review: no stored
+session or set is at risk. **Ship F1 and M1 together.** Run M1 straight after the deploy and the
+library load, and edit no plan in between: until M1 runs, plan alternatives read as empty, and
+saving a plan drops the old names. Nothing should be unsent or unfinished on a phone at the deploy.
+**Next action: merge the PR into `dev`**, then rehearse on staging. Then `0005` and F3.
+
 **2026-10-25.** Release split approved (Releases section). Done today: step 8 ticked (already on
 `dev`); steps 3 and 4 squashed into `exercises/library` as `2e02975` and `ac4c021`, suite 798
 passed, 0 failed, 0 skipped, private database, locally only (not pushed); that base merged into
@@ -774,28 +794,149 @@ Picker work is on `exercises/library-f2-picker` (cut from `exercises/library-7-p
   Transverse Abdominis, Hip Flexors, Abductors, Neck Extensors) are reached only in their
   group's bubble. Log becomes Measure with the time and distance design.
 
-**Picker design locked (2026-10-26, Apoorva: "I love this, lock this").** Branch
-`exercises/library-f2-picker`, last code commit `39f8840`, not pushed. The decisions above
+**Picker design locked (2026-10-26, Apoorva: "I love this, lock this").** Squashed into
+`exercises/library` as `91ffcce`. The decisions above
 (name box and keyboard, body figure, whole groups, pills, bubble on MenuGroup/MenuItem, joint
 grid, compound derived) are approved; change them only with Apoorva's yes. Frontend: typecheck,
 lint, 176 tests and the build pass. The Python suite last ran green (810) before the picker work;
 it touches only the frontend, but the step gate needs a fresh run.
 
-**Next action: ship the picker to staging.**
-1. Run the full Python suite on a private database (0 failed, 0 skipped) and the frontend checks.
-2. Squash `exercises/library-f2-picker` into `exercises/library` (its WIP commits become one).
-3. With Apoorva's yes: on staging, `scripts/migrate.py` dry run then `--apply` (`0002`), then
-   `scripts/load_exercise_library.py` dry run then `--apply`. Staging is test data.
-4. With Apoorva's yes: PR `exercises/library` into `dev`; CI green; merge, and staging deploys.
-5. Try it on staging on the phone (`/verify` section 5).
-Production waits for F1 (the tables) and M1. No prod write without a yes in the session.
+**Shipped to staging (2026-10-26).** PR #77 merged into `dev` (`ab418cd`); staging deployed. On
+staging, in this order: `0002_exercise_library.sql` (adds only) before the deploy, the library load
+(161 exercises, 876 free-exercise-db rows), then `0003_drop_replaced_columns.sql` after the deploy.
+Staging records 0001 to 0003; production records only 0001. The schema split came from checking
+staging's running code: it still wrote columns the first 0002 dropped (`.claude/rules/schema.md`
+now says add first, drop after; the loader changes rows only and requires 0002).
 
-Left to clean up, each with Apoorva's yes: the helper branches `exercises/library-f2-body` and
-`exercises/library-f2-save` and their worktrees `~/Projects/tl-f2-body`, `~/Projects/tl-f2-save`
-(merged); the local production copies `traininglogs_prod_copy` and `traininglogs_prod_copy_0002`
-and the dumps in the session scratchpad; `db/schema-file-guard` (the guard test, to PR into `dev`).
+**Picker checked on staging (2026-10-26, Apoorva: "i like the picker for now, lets move ahead").**
+Staging answers 200, and `/sessions` with no sign-in gets 401. F1 design started the same day.
+
+**F1 table shape approved (2026-10-26, Apoorva: "I approve A").** Two tables stay: `exercises`
+(library, written only by the loader) and `user_exercises` (custom exercises). A session or plan
+exercise has two columns, one per table, with `CHECK (num_nonnulls(...) = 1)`; the custom one
+keeps the `(user_id, id)` foreign key. Tested on a scratch database the same day: one table with
+owner NULL let user 2's session point at user 1's custom exercise; one table with a "library"
+owner row blocked that, but a loader UPDATE without an owner filter renamed a person's exercise.
+Names approved (2026-10-27): tables `exercises` → `library_exercises`, `user_exercises` →
+`custom_exercises`. Columns: session and plan exercises get `library_exercise_id` and
+`custom_exercise_id` (was `user_exercise_id`); `custom_exercises.linked_library_exercise_id` (was
+`exercise_id`); `workout_session_sets.session_exercise_id` (was `exercise_id`, which clashed).
+
+Open questions settled (2026-10-27): (a) is gone with A, since a session points straight at the
+library exercise and a person has no row of their own for it. (b) approved: plan alternatives
+become a table `program_workout_exercise_alternatives`, one row per alternative, with `user_id`,
+the `(user_id, id)` foreign key to its plan exercise, and the same `library_exercise_id` /
+`custom_exercise_id` pair and CHECK; the `alternatives TEXT[]` column goes. Apoorva expects
+mostly one alternative, sometimes two, rarely three. Circuits (`group_number`,
+`db-redesign-plan.md` Later) are not built and not part of F1; they come after Release A, with
+their own design pass. (c) settled: no second save path; sessions still waiting on a phone
+in the old format are dropped (Apoorva: only he uses the app, on staging). Parked for when there
+are real users: a refused session moves to `sessions-refused` on the phone (`store.ts:81`) and
+nothing shows it. (d) settled 2026-10-27, kept small because Progress gets redesigned later
+(Apoorva: pinning is niche, don't overengineer). People still pin; `users.key_lifts` stores
+exercise ids instead of names, one array (library and custom ids are both UUIDs, so they never
+collide). No table: a pin is a display choice, and a stale id only hides a tile. With no pins,
+the defaults are Squat (Barbell), Bench Press (Barbell), Overhead Press (Barbell), Deadlift
+(Barbell), Clean (Barbell), Pull-up (Bodyweight). `KEY_LIFTS`' name lists go. Template mapping
+(Apoorva: "just map it"): Bench press → Bench Press (Barbell); Overhead press → Overhead Press
+(Barbell); Incline dumbbell press → Incline Press (Dumbbell, 45 Degree); Lateral raise → Lateral
+Raise (Dumbbell); Triceps pushdown → Triceps Pressdown (Cable, Rope); Deadlift → Deadlift
+(Barbell); Pull-up → Pull-up (Bodyweight); Lat pulldown → Lat Pulldown (Cable, Wide Grip); Barbell
+row → Row (Barbell); Face pull → Face Pull (Cable); Biceps curl → Biceps Curl (Dumbbell); Squat →
+Squat (Barbell); Romanian deadlift → Romanian Deadlift (Barbell); Leg press → Leg Press (Machine);
+Leg curl → Leg Curl (Machine, Seated); Calf raise → Calf Raise (Machine, Standing); Cable row →
+Row (Cable, Seated, Neutral Grip); Front squat → Front Squat (Barbell); Walking lunge → Walking
+Lunge (Dumbbell). All F1 open questions are settled. Production's saved sessions are Apoorva's whole training
+history and must be kept (2026-10-27); M1 stays, rehearsed on a production copy first.
+
+Parked, not F1 (found 2026-10-27, its own small change later): "workout" leaks into session
+naming. Also parked (2026-10-27, Apoorva: yes): `warmup_sets` is a count on a plan exercise and
+a list of sets on a session exercise; rename the plan's to `planned_warmup_sets` and
+`planned_working_sets` or similar. The ad-hoc session's title is "Ad-hoc Workout" (`frontend/src/lib/session.ts:194`), the
+app type for a program workout is bare `Workout` (`lib/types.ts:140`), and the sessions tables are
+`workout_sessions*`. The glossary has no row for an ad-hoc session.
+
+**F1 build started (2026-10-27)** on `exercises/library-f1-foundation`, private database
+`traininglogs_f1` (port 5433). Steps:
+- [x] F1.1 `0004_library_and_custom_exercises.sql` (`de7685c`): renames, the two columns and
+  CHECK on session and plan exercises, `custom_exercise_id` nullable, `library_exercise_id`
+  added, `program_workout_exercises` gets `UNIQUE (user_id, id)`, the alternatives table with
+  `position`. Every existing row keeps its old link as `custom_exercise_id`, so the CHECK holds
+  before M1. Probed on the private database: neither and both refused, a cross-user custom
+  exercise and a cross-user alternative refused, alternatives go with their plan exercise.
+  Renames break pre-F1 code, so 0004 runs at the F1 deploy (brief break, only Apoorva uses it).
+- [x] F1.2 Server save path (`1690112`): sessions, plans, alternatives and the AI confirm take ids;
+  `user_exercise_ids` goes. API shape approved (2026-10-27): each session exercise, plan
+  exercise and alternative sends `library_exercise_id` or `custom_exercise_id`, exactly one, and
+  no name; the server copies the exercise's name onto the session row; an unknown or other
+  person's id is refused.
+- [x] F1.3 Server reads by id (`89dbad4`); `GET /exercises/{name}/history` deleted (the app never
+  called it). Reads take and return `library_exercise_id` / `custom_exercise_id`; detail is
+  `GET /progress/lift`; a lift at bodyweight (library equipment `bodyweight`) shows reps: History, last time, Progress, Key Lifts (ids in `users.key_lifts`,
+  the six defaults), templates mapped, `LiftSummary.measure` → `metric`.
+- [x] F1.3b Tests (2026-10-27): suite 837 passed, 0 failed, 0 skipped on `traininglogs_f1`. Three
+  writer agents (opus) updated the remaining files; a checker (sonnet, own worktree and database)
+  reviewed each and broke the code on purpose. Checkers B and C approved; checker A found the
+  custom join in `get_last_exercises` unguarded (removing its owner filter passed every test),
+  now covered by `test_someone_elses_linked_custom_exercise_finds_nothing_of_yours`. Found and
+  fixed in `src/` on the way: `PUT /me/key-lifts` stored any id (now 422, like saves), a failed
+  `confirm()` left the card confirmed in the open transaction (now rolls back), and
+  `clean_test_data` kept pins between tests. Note: until F1.4 the AI review card sends no ids,
+  so confirming a note returns 422.
+- [x] F1.4 App (2026-12-25; the alternatives "Add" button is gone, the picker adds them). Branch: keep working on `exercises/library-f1-foundation`.
+  - The picker sends ids: `ManualExercise` and plan exercises send `library_exercise_id` or
+    `custom_exercise_id`, no name (`lib/session.ts`, `lib/planChanges.ts`, `WorkoutPlan.tsx`,
+    `lib/programs.ts`, `lib/startSession.ts`, `lib/types.ts`). Alternatives are a list of refs.
+  - Prefill and last time by id: `GET /exercises/last?library_exercise_id=..&custom_exercise_id=..`.
+  - Progress: `metric` replaces `measure`; lift detail is `GET /progress/lift?<ref>`
+    (`screens/Lift.tsx`, its route takes the ref); Settings pins send `{"lifts": [ref, ...]}`.
+  - Custom exercises: field `linked_library_exercise_id` (`lib/exerciseSearch.ts:22`).
+  - Remove the "log from notes" card from Train (`screens/Train.tsx:153`); approved 2026-10-28
+    (Apoorva: "i liked having it, but ... lets take it down for now"). Keep `/log`,
+    `LogFromNotes.tsx` and `screens/review/` for voice logging later.
+  - No visual change otherwise (the look is locked). Gate: typecheck, lint, frontend tests,
+    build, then the local app at 390 px light and dark before Apoorva tries it.
+- [x] F1.5 Docs and gate: glossary rows (library exercise, custom exercise, linked, counts as),
+  `docs/architecture.md` and `docs/design.html` (tables, API, AI parked), a `changelog.d/` file,
+  the full suite (0 failed, 0 skipped) and the frontend checks. Then squash F1 into
+  `exercises/library`.
+- [ ] M1 (written and rehearsed 2026-12-25, waiting on the mapping review) (`exercises/library-m1-migrate`): one-off script, dry run by default, one transaction,
+  counts compared. Repoints each session and plan exercise whose custom exercise is linked (by
+  Apoorva's reviewed mapping, section "Migration of existing logs") to the library exercise,
+  moves `alternatives` names into `program_workout_exercise_alternatives`, turns key lift names
+  into ids, and carries `STARTER_RENAMES`. Never changes a stored name or a set. Rehearse on a
+  fresh production copy (ask before copying). Still open before the mapping file: the four
+  names listed under "Still open" in that section.
+- [ ] `0005` (after M1): drop `program_workout_exercises.alternatives`, `users.key_lifts` to
+  `UUID[]`.
+- [ ] F3 My Exercises (link, unlink, add muscles); its wording and look approved before building.
+- [ ] A4 release: staging with a fresh production copy, M1 dry run, M1, History and Progress
+  compared before and after; then production with a same-session yes.
+
+AI is parked (Releases section, "AI parked"; design notes in `ai-layer-design.md`). Until it
+returns, an AI note can't be saved, and Release A removes its entry card.
+
+Production order for Release A (changed by `0004`, whose renames break the code before F1):
+backup to `backups/`; `scripts/migrate.py` dry run, then `--apply` for `0002`, `0003`, `0004`
+right before the deploy of `main` (the app breaks for those minutes; only Apoorva uses it); the
+library load; M1 (dry run, then apply); `0005`. Staging already has `0001` to `0003`; it gets
+`0004`, the deploy, the load, M1 and `0005` the same way. No prod write without a yes in the
+session.
+
+For Progress (Release B): the muscle-to-group list lives only in `frontend/src/lib/lists.ts`, and
+the muscle names are in it and in `0002`'s checks. When the server counts sets by group, both read
+one source (for example a `muscle_groups` table), not a third copy.
+
+Left to clean up, each with Apoorva's yes: the scratch test databases `traininglogs_f1_a`, `_b`,
+`_c`, `_va`, `_vb`, `_vc` (F1 test agents; keep `traininglogs_f1`); the local production copies `traininglogs_prod_copy` and `traininglogs_prod_copy_0002`
+and the dumps in the session scratchpad.
 
 Notes:
+- Suite command (2026-10-28): `TEST_DATABASE_URL=postgresql://traininglogs:traininglogs@localhost:5433/traininglogs_f1
+  PYTHONPATH=src <venv>/bin/pytest -q`, with the venv at
+  `/private/tmp/claude-501/-Users-apoorvasharma-Projects/4d87ef15-19bf-42de-a37c-9e9d07c0030b/scratchpad/venv`
+  (macOS can clear `/private/tmp` on restart; rebuild it as below if it's gone).
+- Agents: Apoorva has no credits for the fable model; use opus for writers, sonnet for checkers.
 - Running the suite needs a built frontend (`cd frontend && npm ci && npm run build`) and a
   private database; the main checkout's venv lacks PyYAML, so use a venv from
   `requirements-dev.lock` (`python3.12 -m venv`, `pip install -r requirements-dev.lock`).
