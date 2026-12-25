@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useLocation } from 'wouter'
 import { LoadError, Loading } from '@/components/QueryStatus'
 import ScreenHeader from '@/components/ScreenHeader'
@@ -18,7 +17,6 @@ function weightText(w: number | null): string {
 export default function SessionView({ params }: { params: { id: string } }) {
   const id = decodeURIComponent(params.id)
   const [, navigate] = useLocation()
-  const [starting, setStarting] = useState(false)
   const session = useQuery({
     queryKey: ['session', id],
     queryFn: () => api<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
@@ -39,10 +37,10 @@ export default function SessionView({ params }: { params: { id: string } }) {
             {s.notes && <p className="text-[15px] text-muted-foreground">{s.notes}</p>}
           </div>
           {s.exercises.length > 0 && (
-            <button type="button" disabled={starting}
-              onClick={() => { setStarting(true); startSession({ past: s }).then(() => navigate('/session'), () => setStarting(false)) }}
+            <button type="button"
+              onClick={() => startSession({ past: s }).then(() => navigate('/session'))}
               className={BTN.primary}>
-              {starting ? 'Starting…' : 'Repeat'}
+              Repeat
             </button>
           )}
           {s.exercises.map((ex) => (

@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clear, get, set } from 'idb-keyval'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -93,6 +94,52 @@ describe('Session', () => {
     expect(sent.exercises[0].sets).toEqual([{ weight_kg: 125, reps: 2, rpe: 8.5, notes: null }])
     expect(await get('session-in-progress:a@example.com')).toBeUndefined()
     expect(await get('sessions-to-send:a@example.com')).toEqual([])
+  })
+
+  it('a tick with no weight puts the cursor in the box instead of saving the set', async () => {
+    await saveSession(startFromWorkout(workout, '1 · Bench', 'p1', [], new Date(2026, 9, 4, 10, 0)))
+    fakeApi({
+      'GET /exercises': {
+        library: [{ id: workout.exercises[0].library_exercise_id, name: 'Squat', other_names: [], measures: ['weight', 'reps'] }],
+        mine: [],
+      },
+    })
+    renderApp('/session')
+
+    const tick = await screen.findByRole('button', { name: 'Set 1 done' })
+    const weight = screen.getByLabelText('Weight for set 1')
+    // The exercise list says what a squat logs; wait for it.
+    await waitFor(async () => {
+      await userEvent.click(tick)
+      expect(weight).toHaveFocus()
+    })
+    await userEvent.type(weight, '100')
+    await userEvent.click(tick)
+    expect(tick).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('typing still lands when last time arrives while the box is in use', async () => {
+    await saveSession(startFromWorkout(workout, '1 · Bench', 'p1', [], new Date(2026, 9, 4, 10, 0)))
+    let answer: (r: Response) => void = () => {}
+    fakeApi({})
+    const fake = globalThis.fetch
+    globalThis.fetch = ((url: string, init?: RequestInit) =>
+      String(url).startsWith('/exercises/last') ? new Promise<Response>((r) => { answer = r }) : fake(url, init)) as typeof fetch
+    renderApp('/session')
+    const weight = await screen.findByLabelText('Weight for set 1')
+    await userEvent.click(weight)
+    answer(new Response(JSON.stringify(lasts), { status: 200 }))
+    await waitFor(() => expect(weight).toHaveAttribute('placeholder', '125'))
+    await userEvent.keyboard('100')
+    expect(weight).toHaveValue('100')
+  })
+
+  it('keeps the number selected when the tap ends, so typing replaces it', async () => {
+    await seed()
+    fakeApi({})
+    renderApp('/session')
+    // jsdom has no caret to move; refusing the mouse-up is what stops Safari moving it.
+    expect(fireEvent.mouseUp(await screen.findByLabelText('Weight for set 1'))).toBe(false)
   })
 
   it('ticking a working set that already has an effort does not ask again', async () => {
@@ -466,5 +513,57 @@ describe('Session', () => {
     const name = await screen.findByLabelText('Exercise name')
     await userEvent.type(name, 'Deadlift{Enter}')
     expect(await screen.findByRole('heading', { name: 'Deadlift' })).toBeInTheDocument()
+  })
+
+  /** Every request to `path` from now on goes unanswered. */
+  const never = (path: string) => {
+    const answered = globalThis.fetch
+    globalThis.fetch = ((url: string, init?: RequestInit) =>
+      String(url) === path ? new Promise<Response>(() => {}) : answered(url, init)) as typeof fetch
+  }
+
+  it('saves even when the program it compares against never answers', async () => {
+    await seed()
+    fakeApi({ 'GET /programs': [] })
+    never('/programs/p1')
+    const location = renderApp('/session')
+    await userEvent.click(await screen.findByRole('button', { name: 'Set 1 done' }))
+    await skipEffort()
+    await userEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save Session' }))
+    await waitFor(() => expect(location.history.at(-1)).toBe('/session/done'))
+  })
+
+  const library = { library: [{ id: 'id-squat', name: 'Squat', other_names: [] }], mine: [] }
+  const loseSignal = () => {
+    globalThis.fetch = (async () => { throw new TypeError('Failed to fetch') }) as typeof fetch
+  }
+
+  it('lists exercises after the signal is lost, having downloaded them at the start', async () => {
+    await saveSession(startBlank(new Date(2026, 9, 4, 10, 0)))
+    const calls = fakeApi({ 'GET /programs': [], 'GET /exercises': library })
+    renderApp('/session')
+    await screen.findByRole('button', { name: '+ Exercise' })
+    await waitFor(() => expect(calls.some((c) => c.key === 'GET /exercises')).toBe(true), { timeout: 3000 })
+    loseSignal()
+    await userEvent.click(screen.getByRole('button', { name: '+ Exercise' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Exercise name' }), 'Squ{Enter}')
+    expect(await screen.findByRole('button', { name: 'Set 1 done' })).toBeInTheDocument()
+  }, 10_000)
+
+  it('says there is no connection when a custom exercise cannot be saved', async () => {
+    await saveSession(startBlank(new Date(2026, 9, 4, 10, 0)))
+    fakeApi({ 'GET /programs': [], 'GET /exercises': library })
+    renderApp('/session')
+    await userEvent.click(await screen.findByRole('button', { name: '+ Exercise' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Exercise name' }), 'Sled Push')
+    await userEvent.click(await screen.findByRole('button', { name: /Custom/ }))
+    const sheet = await screen.findByRole('dialog')
+    await userEvent.click(sheet.querySelector('[data-group="Quads"]')!)
+    loseSignal()
+    onlineManager.setOnline(false)
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('No connection.')
+    onlineManager.setOnline(true)
   })
 })

@@ -1,3 +1,4 @@
+import type { Measure } from '@/lib/lists'
 // Shapes of the API's replies, mirroring src/traininglogs/api/schemas.py. Only the fields the
 // screens read are listed.
 
@@ -170,7 +171,7 @@ export type ProgramTemplate = {
 
 /** `GET /exercises`: the shared library and the person's own exercises. */
 export type ExercisesOut = {
-  library: { id: string; name: string; other_names: string[] }[]
+  library: { id: string; name: string; other_names: string[]; measures: Measure[] }[]
   // Linked when linked_library_exercise_id is set, custom when it has a primary muscle, otherwise unrecognized.
-  mine: { id: string; name: string; linked_library_exercise_id: string | null; primary_muscles: string[] }[]
+  mine: { id: string; name: string; linked_library_exercise_id: string | null; primary_muscles: string[]; measures: Measure[] }[]
 }

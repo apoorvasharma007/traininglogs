@@ -158,7 +158,7 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
           )}
 
           {draft && (
-            <button type="button" onClick={() => setRemoving(true)} className={BTN.danger}>
+            <button type="button" onClick={() => { change.reset(); setRemoving(true) }} className={BTN.danger}>
               Delete Workout
             </button>
           )}
@@ -203,6 +203,7 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
       <ConfirmSheet open={removing} title={`Delete ${w ? workoutName(w) : 'workout'}?`}
         body="This removes the workout from your program. Sessions you've already logged stay in History."
         confirmLabel="Delete Workout" busy={change.isPending} busyLabel="Deleting…"
+        error={change.error ? errorText(change.error) : undefined}
         onClose={() => setRemoving(false)}
         onConfirm={() => change.mutate({ path: `/workouts/${params.wid}`, method: 'DELETE' }, { onSuccess: () => { setDraft(null); navigate(back) } })} />
     </div>

@@ -3,10 +3,9 @@ import { Plus } from 'lucide-react'
 import { type InputHTMLAttributes, type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import CustomExerciseSheet from '@/components/CustomExerciseSheet'
 import { MenuGroup, MenuItem } from '@/components/Menu'
-import { api } from '@/lib/api'
-import { namedExercise, refKey } from '@/lib/exercises'
+import { exercisesQuery, namedExercise, refKey } from '@/lib/exercises'
 import { exerciseSearch } from '@/lib/exerciseSearch'
-import type { ExercisesOut, NamedExercise } from '@/lib/types'
+import type { NamedExercise } from '@/lib/types'
 
 const TAG = { library: undefined, custom: 'Custom', unrecognized: 'Unrecognized' }
 
@@ -17,7 +16,7 @@ export default function ExercisePicker({ value, onPick, onChange, onFocus, onBlu
   value: string
   onPick: (exercise: NamedExercise) => void
 }) {
-  const exercises = useQuery({ queryKey: ['exercises'], queryFn: () => api<ExercisesOut>('/exercises') })
+  const exercises = useQuery(exercisesQuery)
   const search = useMemo(() => exercises.data && exerciseSearch(exercises.data), [exercises.data])
   const [open, setOpen] = useState(false)
   const [custom, setCustom] = useState<string | null>(null)

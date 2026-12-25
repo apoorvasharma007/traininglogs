@@ -56,7 +56,8 @@ and never holds back the others. The server logs which fields made it refuse one
 
 Programs, program workouts and following live in `db/programs.py`, behind `/programs` and
 `/workouts`. Program templates are in code (`program_templates.py`). The Train tab starts the
-followed program's next program workout with last time's weights (`GET /exercises/last`).
+followed program's next program workout. The session opens without waiting; the session screen
+then asks for last time's weights (`GET /exercises/last`) for any exercise it hasn't asked about.
 Progress reads sessions through `analytics/` (`/progress/lifts`, `/progress/lift`).
 
 ## Exercises

@@ -44,29 +44,27 @@ describe('Train', () => {
     await waitFor(() => expect(location.history.at(-1)).toBe('/session'))
     const started = await get('session-in-progress:a@example.com')
     expect(started.workoutId).toBe('w2')
-    expect(calls.some((c) => c.key.startsWith('GET /exercises/last'))).toBe(true)
+    await waitFor(() => expect(calls.some((c) => c.key.startsWith('GET /exercises/last'))).toBe(true))
   })
 
-  it('shows Starting… and takes no second tap while last time is fetched', async () => {
+  it('opens the session at once and shows last time when it arrives', async () => {
     fakeApi({ 'GET /programs': [program()] })
     // Last time's sets take a while to come back.
     const fake = globalThis.fetch
-    let lastCalls = 0
     let answer: (r: Response) => void = () => {}
-    globalThis.fetch = ((url: string, init?: RequestInit) => {
-      if (!String(url).startsWith('/exercises/last')) return fake(url, init)
-      lastCalls += 1
-      return new Promise<Response>((r) => { answer = r })
-    }) as typeof fetch
+    globalThis.fetch = ((url: string, init?: RequestInit) =>
+      String(url).startsWith('/exercises/last') ? new Promise<Response>((r) => { answer = r }) : fake(url, init)) as typeof fetch
     const location = renderApp('/')
     await userEvent.click(await screen.findByRole('button', { name: 'Start Workout' }))
-    const button = await screen.findByRole('button', { name: 'Starting…' })
-    expect(button).toBeDisabled()
-    await userEvent.click(button)
-    expect(lastCalls).toBe(1)
-    answer(new Response('[]', { status: 200 }))
-    // Let the start finish, so it doesn't save into the next test.
     await waitFor(() => expect(location.history.at(-1)).toBe('/session'))
+    const first = await screen.findByLabelText('Weight for set 1')
+    expect(first).toHaveAttribute('placeholder', 'kg')
+    answer(new Response(JSON.stringify([{
+      ...named('Seated Leg Hamstring Curl'), date: '2026-09-28', notes: 'slow down', warmup_sets: [],
+      sets: [{ weight_kg: 40, reps: 12, notes: null }],
+    }]), { status: 200 }))
+    await waitFor(() => expect(first).toHaveAttribute('placeholder', '40'))
+    expect(screen.getByText('slow down')).toBeInTheDocument()
   })
 
   it('lists the first 4 exercises and counts the rest', async () => {

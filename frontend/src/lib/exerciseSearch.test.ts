@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exerciseSearch } from './exerciseSearch'
 
-const lib = (id: string, name: string, other_names: string[] = []) => ({ id, name, other_names })
+const lib = (id: string, name: string, other_names: string[] = []) => ({ id, name, other_names, measures: [] })
 const lib3 = { name: 'Romanian Deadlift (Barbell)', library_exercise_id: '3', custom_exercise_id: null }
 const clean = { name: 'Clean (Barbell)', library_exercise_id: '5', custom_exercise_id: null }
 const search = exerciseSearch({
@@ -13,10 +13,10 @@ const search = exerciseSearch({
     lib('5', 'Clean (Barbell)', ['clean']),
   ],
   mine: [
-    { id: 'a', name: 'Barbell Clean', linked_library_exercise_id: '5', primary_muscles: [] },
-    { id: 'd', name: 'Olympic Pull', linked_library_exercise_id: '5', primary_muscles: [] },
-    { id: 'b', name: 'Zercher Squat', linked_library_exercise_id: null, primary_muscles: ['Vastus Muscles'] },
-    { id: 'c', name: 'Shoulder Press', linked_library_exercise_id: null, primary_muscles: [] },
+    { id: 'a', name: 'Barbell Clean', linked_library_exercise_id: '5', primary_muscles: [], measures: [] },
+    { id: 'd', name: 'Olympic Pull', linked_library_exercise_id: '5', primary_muscles: [], measures: [] },
+    { id: 'b', name: 'Zercher Squat', linked_library_exercise_id: null, primary_muscles: ['Vastus Muscles'], measures: [] },
+    { id: 'c', name: 'Shoulder Press', linked_library_exercise_id: null, primary_muscles: [], measures: [] },
   ],
 })
 const names = (q: string) => search(q).results.map((r) => r.name)

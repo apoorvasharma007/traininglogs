@@ -90,4 +90,23 @@ describe('outbox', () => {
     stop()
     vi.useRealTimers()
   })
+
+  it('drops a session the server says it already has', async () => {
+    sent.mockRejectedValue(new ApiError(409, 'Already saved'))
+    await enqueue(session('one'))
+    await flush()
+    expect(await get('sessions-to-send:a@b.c')).toEqual([])
+  })
+
+  it('tries again when the app comes back into view', async () => {
+    const { startOutbox } = await import('@/lib/store')
+    const stop = startOutbox()
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(0))
+    await enqueue(session('one'))
+    await vi.waitFor(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(await get('sessions-to-send:a@b.c')).toEqual([])
+    })
+    stop()
+  })
 })

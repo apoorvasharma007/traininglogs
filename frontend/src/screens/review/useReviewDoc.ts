@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { api } from '@/lib/api'
+import { api, AI_TIMEOUT_MS } from '@/lib/api'
 import type { Card, CardEdit, CardOp, EditReply } from '@/lib/types'
 import { errorText } from '@/lib/errors'
 
@@ -42,6 +42,7 @@ export function useReviewDoc(extractionId: string) {
         ? await api<EditReply>(`/extractions/${extractionId}/correct`, {
             method: 'POST',
             body: { extract, instruction: step.instruction },
+            timeoutMs: AI_TIMEOUT_MS,
           })
         : await api<EditReply>(`/extractions/${extractionId}/edit`, { method: 'POST', body: { extract, ...step } })
     return { doc: { extract: reply.extract, card: reply.card }, correction: reply.correction, created: reply.created_path }

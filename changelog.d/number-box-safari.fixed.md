@@ -1,0 +1,1 @@
+- On iPhone, typing over a filled weight or reps replaces the number instead of adding to it.
