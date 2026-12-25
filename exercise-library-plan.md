@@ -729,7 +729,11 @@ M1, and without the renames it would add 32 duplicates. The mapping is approved 
 session or set is at risk. **Ship F1 and M1 together.** Run M1 straight after the deploy and the
 library load, and edit no plan in between: until M1 runs, plan alternatives read as empty, and
 saving a plan drops the old names. Nothing should be unsent or unfinished on a phone at the deploy.
-**Next action: merge the PR into `dev`**, then rehearse on staging. Then `0005` and F3.
+**On staging (2026-12-25):** PR 79 merged (`465b9c6`) and deployed. Staging data was replaced
+with the production copy (old staging data: `backups/staging-20261225-1701.sql`), `0004` run, the
+library loaded and M1 applied; sessions read the same before and after M1. **Next action: Apoorva
+checks the app on staging**, about 10 minutes. Then release `dev` to `main` (production: backup,
+`0002` to `0004`, deploy, library load, M1, each step with a yes). Then `0005` and F3.
 
 **2026-10-25.** Release split approved (Releases section). Done today: step 8 ticked (already on
 `dev`); steps 3 and 4 squashed into `exercises/library` as `2e02975` and `ac4c021`, suite 798
