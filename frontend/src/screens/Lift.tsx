@@ -17,7 +17,7 @@ const RANGES = [
   { label: 'All', days: null },
 ] as const
 
-export default function Lift({ params }: { params: { kind: string; id: string } }) {
+export default function Lift({ params }: { params: { kind: string; id: string; session?: string } }) {
   const query = `${params.kind === 'library' ? 'library' : 'custom'}_exercise_id=${encodeURIComponent(params.id)}`
   const [range, setRange] = useState<number | null>(84)
   const lift = useQuery({
@@ -39,7 +39,11 @@ export default function Lift({ params }: { params: { kind: string; id: string } 
 
   return (
     <div>
-      <ScreenHeader back="/progress" backLabel="Back to Progress" title={lift.data?.name ?? ''} />
+      <ScreenHeader
+        back={params.session ? `/history/${params.session}` : '/progress'}
+        backLabel={params.session ? 'Back to the session' : 'Back to Progress'}
+        title={lift.data?.name ?? ''}
+      />
       {lift.isPending && <Loading />}
       {lift.isError && <LoadError error={lift.error} retry={() => lift.refetch()} />}
       {lift.data && plotted.length === 0 && <p className="px-1 text-[15px] text-muted-foreground">Not logged yet</p>}
