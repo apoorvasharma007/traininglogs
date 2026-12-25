@@ -28,6 +28,8 @@ function detailOf(body: unknown): string {
 
 // A request that never answers would otherwise wait forever: browsers set no limit of their own.
 const TIMEOUT_MS = 30_000
+// The server waits on the AI model, and retries when it's busy.
+export const AI_TIMEOUT_MS = 120_000
 
 export async function api<T>(
   path: string,

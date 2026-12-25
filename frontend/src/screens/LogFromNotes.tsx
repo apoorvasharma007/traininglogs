@@ -2,14 +2,12 @@ import { useState } from 'react'
 import { useLocation } from 'wouter'
 import ScreenHeader from '@/components/ScreenHeader'
 import BottomBar from '@/components/BottomBar'
-import { api } from '@/lib/api'
+import { api, AI_TIMEOUT_MS } from '@/lib/api'
 import { localDate } from '@/lib/session'
 import type { CaptureOut } from '@/lib/types'
 import { errorText, ShownError } from '@/lib/errors'
 import { BTN } from '@/lib/ui'
 
-// Reading notes with AI takes longer than any other request.
-const AI_TIMEOUT_MS = 120_000
 
 /** Paste a written note; AI reads it into sets, then Review shows them for checking. */
 export default function LogFromNotes() {

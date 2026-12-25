@@ -268,11 +268,8 @@ export function saveSet(s: LiveSession, setKey: string, draft: SetDraft): LiveSe
       if (!e.sets.some((x) => x.key === setKey)) return e
       const sets = e.sets.map((x) =>
         x.key === setKey
-          ? {
-              ...x, kind: draft.kind, weight: draft.weight, reps: draft.reps, rpe: draft.kind === 'working' ? draft.rpe : null, note: draft.note,
-              // Weight and reps are typed on the row; the drawer leaves last time's suggestion as it is.
-              ghost: x.ghost && draft.weight === x.weight && draft.reps === x.reps,
-            }
+          // Weight and reps are typed on the row: the sheet's copy of them may be behind.
+          ? { ...x, kind: draft.kind, rpe: draft.kind === 'working' ? draft.rpe : null, note: draft.note }
           : x,
       )
       return { ...e, sets: [...sets.filter((x) => x.kind === 'warmup'), ...sets.filter((x) => x.kind === 'working')] }
@@ -358,7 +355,7 @@ export function addExercise(s: LiveSession): { session: LiveSession; exKey: stri
 const untouched = (x: LiveSet) => !x.done && !x.own && (x.ghost || (!x.weight && !x.reps))
 
 /** Each set is told what it was last time; the ones `takes` accepts get its numbers in grey. */
-function fillFrom(e: LiveExercise, last: LastExercise | undefined, takes: (x: LiveSet) => boolean): LiveExercise {
+function fillFrom(e: LiveExercise, last: LastExercise | undefined, takes: (x: LiveSet, source?: LastSet) => boolean): LiveExercise {
   const counter = { warmup: 0, working: 0 }
   const sets = e.sets.map((x) => {
     const i = counter[x.kind]++
@@ -366,7 +363,7 @@ function fillFrom(e: LiveExercise, last: LastExercise | undefined, takes: (x: Li
     // Extra sets repeat last time's final set: the usual "same again".
     const source = from[i] ?? from[from.length - 1]
     const lastLabel = from[i] ? lastText(from[i]) : null
-    if (!takes(x)) return { ...x, last: lastLabel }
+    if (!takes(x, source)) return { ...x, last: lastLabel }
     const weight = source?.weight_kg != null ? String(source.weight_kg) : ''
     const reps = source?.reps != null ? String(source.reps) : x.reps
     return { ...x, weight, reps, ghost: Boolean(weight || reps), filledFrom: undefined, stale: undefined, last: lastLabel }
@@ -394,8 +391,9 @@ export function lastsToAsk(s: LiveSession): ExerciseRef[] {
 
 /** The answer about last time: kept, and filled into the sets still waiting for it. */
 export function addLasts(s: LiveSession, asked: string[], found: LastExercise[]): LiveSession {
-  // A weight already there (typed above, or a warm-up ramp's) stays; a repeated session's gives way.
-  const waiting = (x: LiveSet) => untouched(x) && !x.filledFrom && (!x.weight || Boolean(x.stale))
+  // A weight already there (typed above, or a warm-up ramp's) stays. A repeated session's gives way,
+  // but only to a newer number.
+  const waiting = (x: LiveSet, source?: LastSet) => untouched(x) && !x.filledFrom && (!x.weight || Boolean(x.stale && source))
   return {
     ...s,
     lasts: [...(s.lasts ?? []), ...found],

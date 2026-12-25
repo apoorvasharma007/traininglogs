@@ -1,4 +1,4 @@
-import { type FocusEvent, useRef } from 'react'
+import { type FocusEvent, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -33,7 +33,9 @@ export default function NumberBox({
   /** Typing is over: the box lost focus (not counting a tap-to-fill). */
   onBlur?: (e: FocusEvent<HTMLInputElement>) => void
 }) {
-  const fill = Boolean(fillable && value === '' && placeholder)
+  // A grey number can arrive while the box is in use; it must not turn read-only under the keypad.
+  const [typing, setTyping] = useState(false)
+  const fill = Boolean(!typing && fillable && value === '' && placeholder)
   const filling = useRef(false)
   return (
     <input
@@ -44,7 +46,7 @@ export default function NumberBox({
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value.replace(',', '.'))}
-      onBlur={(e) => { if (!filling.current) onBlur?.(e) }}
+      onBlur={(e) => { setTyping(false); if (!filling.current) onBlur?.(e) }}
       // Read-only until filled, so the first tap doesn't bring up the keypad.
       readOnly={fill}
       onClick={fill ? (e) => {
@@ -53,7 +55,7 @@ export default function NumberBox({
         e.currentTarget.blur()
         filling.current = false
       } : undefined}
-      onFocus={(e) => e.target.select()}
+      onFocus={(e) => { setTyping(!fill); e.target.select() }}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       data-check={flagged ? '' : undefined}
       className={cn(

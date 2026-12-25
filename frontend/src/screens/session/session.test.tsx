@@ -118,6 +118,22 @@ describe('Session', () => {
     expect(tick).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('typing still lands when last time arrives while the box is in use', async () => {
+    await saveSession(startFromWorkout(workout, '1 · Bench', 'p1', [], new Date(2026, 9, 4, 10, 0)))
+    let answer: (r: Response) => void = () => {}
+    fakeApi({})
+    const fake = globalThis.fetch
+    globalThis.fetch = ((url: string, init?: RequestInit) =>
+      String(url).startsWith('/exercises/last') ? new Promise<Response>((r) => { answer = r }) : fake(url, init)) as typeof fetch
+    renderApp('/session')
+    const weight = await screen.findByLabelText('Weight for set 1')
+    await userEvent.click(weight)
+    answer(new Response(JSON.stringify(lasts), { status: 200 }))
+    await waitFor(() => expect(weight).toHaveAttribute('placeholder', '125'))
+    await userEvent.keyboard('100')
+    expect(weight).toHaveValue('100')
+  })
+
   it('ticking a working set that already has an effort does not ask again', async () => {
     const live = startFromWorkout(workout, '1 · Bench', 'p1', lasts, new Date(2026, 9, 4, 10, 0))
     const [first] = live.exercises[0].sets.filter((x) => x.kind === 'working')
