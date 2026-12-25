@@ -14,6 +14,8 @@ const SESSION_KEY = 'tl_session'
 const CONFIG_KEY = 'tl_config'
 // Renew this long before the pass runs out, so a request never leaves with one about to expire.
 const RENEW_BEFORE_MS = 60_000
+// Every request waits for the pass, so a renewal that never answers would hold all of them.
+const SIGN_IN_TIMEOUT_MS = 20_000
 
 function read<T>(key: string): T | null {
   try {
@@ -59,7 +61,7 @@ export function useSignedIn(): string | null {
 /** Which Supabase project to sign in with, from the server; kept for offline starts. */
 export async function config(): Promise<Config> {
   try {
-    const res = await fetch('/config')
+    const res = await fetch('/config', { signal: AbortSignal.timeout(SIGN_IN_TIMEOUT_MS) })
     if (res.ok) {
       const fresh = (await res.json()) as Config
       write(CONFIG_KEY, fresh)
@@ -96,6 +98,7 @@ async function auth(path: string, body: unknown, token?: string): Promise<Record
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(SIGN_IN_TIMEOUT_MS),
     })
   } catch {
     throw new AuthError(0, 'offline', 'No connection. Check your internet and try again.')

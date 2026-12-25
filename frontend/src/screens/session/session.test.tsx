@@ -485,8 +485,8 @@ describe('Session', () => {
     await skipEffort()
     await userEvent.click(screen.getByRole('button', { name: 'Finish' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Save Session' }))
-    await waitFor(() => expect(location.history.at(-1)).toBe('/session/done'), { timeout: 5000 })
-  }, 10_000)
+    await waitFor(() => expect(location.history.at(-1)).toBe('/session/done'))
+  })
 
   const library = { library: [{ id: 'id-squat', name: 'Squat', other_names: [] }], mine: [] }
   const loseSignal = () => {

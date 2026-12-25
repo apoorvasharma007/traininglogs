@@ -11,7 +11,6 @@ import { Loading } from '@/components/QueryStatus'
 import SetSheet, { type SetTarget } from '@/components/SetSheet'
 import EffortSheet, { type EffortTarget } from '@/components/EffortSheet'
 import Sheet from '@/components/Sheet'
-import { api, within } from '@/lib/api'
 import { useProgram } from '@/lib/programs'
 import { planChanges } from '@/lib/planChanges'
 import { refKey, sameExercise } from '@/lib/exercises'
@@ -161,20 +160,16 @@ export default function Session() {
     })
   }
 
-  async function finish() {
+  function finish() {
     const finishedAt = new Date()
     const request = toRequest(s, finishedAt)
     if (request.exercises.length === 0) {
       setFinishError("You haven't checked any sets. This workout session is empty.")
       return
     }
-    // The plan to compare against: cached, or fetched; offline or slow, there's simply nothing to offer.
-    let program: Program | undefined
-    if (s.programId) {
-      const programId = s.programId
-      program = queryClient.getQueryData<Program>(['program', programId])
-        ?? (await within(3000, queryClient.fetchQuery({ queryKey: ['program', programId], queryFn: () => api<Program>(`/programs/${programId}`) })))
-    }
+    // The plan to compare against, loaded while the session was open. Finishing never waits for
+    // it: without it there's simply no offer to update the workout.
+    const program = s.programId ? queryClient.getQueryData<Program>(['program', s.programId]) : undefined
     const workout = program?.workouts.find((w) => w.id === s.workoutId) ?? null
     setLastFinished({
       clientId: s.clientId,

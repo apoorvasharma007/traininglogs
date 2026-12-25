@@ -273,3 +273,9 @@ def test_a_refused_session_leaves_its_reason_in_the_logs(client, conn, caplog) -
     sent = body(conn, exercises=[{**exercise_ref(conn, SQUAT), "sets": [{"weight_kg": 1, "reps": 5.5}]}])
     assert client.post("/sessions", headers=HEADERS, json=sent).status_code == 422
     assert sent["client_id"] in caplog.text and "exercises.0.sets.0.reps" in caplog.text
+
+
+def test_the_refusal_log_never_repeats_free_text(client, conn, caplog) -> None:
+    sent = body(conn, client_id="someone's private note")
+    assert client.post("/sessions", headers=HEADERS, json=sent).status_code == 422
+    assert "private note" not in caplog.text

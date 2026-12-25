@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import threading
 import time
 import sys
@@ -188,6 +189,9 @@ async def invalid_request(request, error: RequestValidationError):
     workout a phone can't send can be traced and fixed."""
     fields = ", ".join(f"{'.'.join(str(p) for p in e['loc'][1:])} {e['type']}" for e in error.errors())
     client_id = error.body.get("client_id") if isinstance(error.body, dict) else None
+    # Logged only when it's the id the app makes: anything else could be someone's own text.
+    if not (isinstance(client_id, str) and re.fullmatch(r"[0-9a-f]{32}", client_id)):
+        client_id = None
     logger.warning("refused %s %s client_id=%r: %s", request.method, request.url.path, client_id, fields)
     return await request_validation_exception_handler(request, error)
 

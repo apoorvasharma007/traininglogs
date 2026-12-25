@@ -39,4 +39,21 @@ describe('renewing the pass', () => {
     expect(await accessToken()).toBeNull()
     expect(signedInEmail()).toBeNull()
   })
+
+  it('gives up on a renewal that never answers, so syncing is not stuck behind it', async () => {
+    keep(30_000)
+    const clock = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal)
+    let asked = false
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (url === '/config') return Promise.resolve(new Response(JSON.stringify(config)))
+      asked = true
+      return new Promise<Response>((_, fail) => init?.signal?.addEventListener('abort', () => fail(new DOMException('', 'TimeoutError'))))
+    })
+    const token = accessToken()
+    await vi.waitFor(() => expect(asked).toBe(true))
+    clock.abort()
+    expect(await token).toBe('old')
+    vi.restoreAllMocks()
+  })
 })

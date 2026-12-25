@@ -335,4 +335,17 @@ describe('what a set box accepts', () => {
   it.each([['reps', '5.5'], ['reps', '-1'], ['reps', '100000'], ['weight', '-5'], ['weight', '1e9']] as const)('%s refuses %j', (field, value) => {
     expect(typed(field, value)).toBe('')
   })
+
+  /** Typed key by key, as a keyboard does: a refused key leaves the box as it was. */
+  const keys = (field: 'weight' | 'reps', text: string) => {
+    let { session } = addExercise(startBlank(new Date(2026, 9, 4)))
+    const set = () => session.exercises[0].sets[0]
+    for (const key of text) session = setValue(session, set().key, field, set()[field] + key)
+    return set()[field]
+  }
+
+  it.each([['reps', '5.5', '5.'], ['reps', '8-10', '8-'], ['weight', '8-10', '8-'], ['weight', '102.5', '102.5']] as const)(
+    '%s typed as %j never becomes a bigger number', (field, typedText, box) => {
+      expect(keys(field, typedText)).toBe(box)
+    })
 })
