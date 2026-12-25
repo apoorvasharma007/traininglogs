@@ -51,6 +51,8 @@ export default function CustomExerciseSheet({ name, onSaved, onClose }: {
   const setMuscles = (primary: string[], secondary: string[]) => set({ primary, secondary })
   const queryClient = useQueryClient()
   const save = useMutation({
+    // Offline, fail and say so; by default it would wait, with Save greyed out.
+    networkMode: 'always',
     mutationFn: () => api<ExercisesOut['mine'][number]>('/exercises', {
       method: 'POST',
       body: {

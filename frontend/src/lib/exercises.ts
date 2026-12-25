@@ -1,5 +1,6 @@
 // Telling exercises apart: by id, never by name.
-import type { ExerciseRef, NamedExercise } from '@/lib/types'
+import { api } from '@/lib/api'
+import type { ExerciseRef, ExercisesOut, NamedExercise } from '@/lib/types'
 
 /** An exercise not picked yet. */
 export const NO_EXERCISE: ExerciseRef = { library_exercise_id: null, custom_exercise_id: null }
@@ -30,4 +31,12 @@ export function exerciseQuery(list: ExerciseRef[]): string {
 /** A lift's screen: /progress/library/<id> or /progress/custom/<id>. */
 export function liftPath(e: ExerciseRef): string {
   return `/progress/${e.library_exercise_id ? 'library' : 'custom'}/${refKey(e)}`
+}
+
+/** The library and your own exercises. Downloaded when the app opens and kept, so the picker
+ *  still lists them when the signal drops mid-workout. */
+export const exercisesQuery = {
+  queryKey: ['exercises'],
+  queryFn: () => api<ExercisesOut>('/exercises'),
+  gcTime: Infinity,
 }

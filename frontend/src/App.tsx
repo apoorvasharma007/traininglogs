@@ -8,6 +8,7 @@ import { useIsEditing } from '@/lib/editing'
 import { useSignedIn } from '@/lib/auth'
 import { flush, startOutbox } from '@/lib/store'
 import { api } from '@/lib/api'
+import { exercisesQuery } from '@/lib/exercises'
 import type { AiUsage, LiftsOut, SessionSummary } from '@/lib/types'
 import SignIn from '@/screens/SignIn'
 import Train from '@/screens/Train'
@@ -70,6 +71,7 @@ export default function App() {
     // History, Progress and Settings' data is fetched in the background once the first screen is
     // up, so opening those tabs shows it at once instead of waiting on the server.
     const id = setTimeout(() => {
+      queryClient.prefetchQuery(exercisesQuery)
       queryClient.prefetchQuery({ queryKey: ['sessions'], queryFn: () => api<SessionSummary[]>('/sessions?limit=500') })
       queryClient.prefetchQuery({ queryKey: ['lifts'], queryFn: () => api<LiftsOut>('/progress/lifts') })
       queryClient.prefetchQuery({ queryKey: ['ai-usage'], queryFn: () => api<AiUsage>('/me/ai-usage') })

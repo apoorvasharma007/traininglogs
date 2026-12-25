@@ -1,20 +1,16 @@
 // Starting a session: from a planned workout (with last time's values) or blank.
-import { api } from '@/lib/api'
+import { api, within } from '@/lib/api'
 import { exerciseQuery } from '@/lib/exercises'
 import { workoutName } from '@/lib/programs'
 import { startBlank, startFromPast, startFromWorkout, type LastExercise, type LiveSession } from '@/lib/session'
 import { loadSession, saveSession } from '@/lib/store'
 import type { ExerciseRef, Program, SessionDetail, Workout } from '@/lib/types'
 
-/** Last time for these exercises; empty when offline, so a session can still start. */
+/** Last time for these exercises; empty when offline or slow, so a session can still start. */
 async function lastTimes(exercises: ExerciseRef[]): Promise<LastExercise[]> {
   if (exercises.length === 0) return []
   const query = exerciseQuery(exercises)
-  try {
-    return await api<LastExercise[]>(`/exercises/last?${query}`)
-  } catch {
-    return []
-  }
+  return (await within(8000, api<LastExercise[]>(`/exercises/last?${query}`))) ?? []
 }
 
 /**

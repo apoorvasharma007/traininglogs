@@ -24,4 +24,20 @@ describe('startSession', () => {
     expect((await loadSession())?.clientId).toBe(adhoc.clientId)
     vi.unstubAllGlobals()
   })
+
+  it('starts without last time when that never answers', async () => {
+    fakeApi({})
+    vi.stubGlobal('fetch', () => new Promise<Response>(() => {}))
+    const realWait = setTimeout // lets the phone's database answer between fake seconds
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let started: string | undefined
+    startSession({ program: { id: 'p1' } as never, workout }).then((s) => (started = s.clientId))
+    for (let i = 0; i < 50 && !started; i++) {
+      await vi.advanceTimersByTimeAsync(1000)
+      await new Promise((done) => realWait(done, 0))
+    }
+    expect(started).toBeDefined()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 })

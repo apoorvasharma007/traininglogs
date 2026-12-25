@@ -26,6 +26,18 @@ function detailOf(body: unknown): string {
   return 'Something went wrong on our side. Try again in a minute.'
 }
 
+/** What `request` gives, or nothing if it fails or hasn't answered within `ms`: for an extra that
+ *  mustn't hold up logging. */
+export function within<T>(ms: number, request: Promise<T>): Promise<T | undefined> {
+  return new Promise((done) => {
+    const timer = setTimeout(() => done(undefined), ms)
+    request.catch(() => undefined).then((value) => {
+      clearTimeout(timer)
+      done(value)
+    })
+  })
+}
+
 export async function api<T>(
   path: string,
   init?: { method?: string; body?: unknown; timeoutMs?: number },

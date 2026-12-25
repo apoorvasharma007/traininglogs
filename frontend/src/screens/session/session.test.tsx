@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clear, get, set } from 'idb-keyval'
@@ -466,5 +467,57 @@ describe('Session', () => {
     const name = await screen.findByLabelText('Exercise name')
     await userEvent.type(name, 'Deadlift{Enter}')
     expect(await screen.findByRole('heading', { name: 'Deadlift' })).toBeInTheDocument()
+  })
+
+  /** Every request to `path` from now on goes unanswered. */
+  const never = (path: string) => {
+    const answered = globalThis.fetch
+    globalThis.fetch = ((url: string, init?: RequestInit) =>
+      String(url) === path ? new Promise<Response>(() => {}) : answered(url, init)) as typeof fetch
+  }
+
+  it('saves even when the program it compares against never answers', async () => {
+    await seed()
+    fakeApi({ 'GET /programs': [] })
+    never('/programs/p1')
+    const location = renderApp('/session')
+    await userEvent.click(await screen.findByRole('button', { name: 'Set 1 done' }))
+    await skipEffort()
+    await userEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save Session' }))
+    await waitFor(() => expect(location.history.at(-1)).toBe('/session/done'), { timeout: 5000 })
+  }, 10_000)
+
+  const library = { library: [{ id: 'id-squat', name: 'Squat', other_names: [] }], mine: [] }
+  const loseSignal = () => {
+    globalThis.fetch = (async () => { throw new TypeError('Failed to fetch') }) as typeof fetch
+  }
+
+  it('lists exercises after the signal is lost, having downloaded them at the start', async () => {
+    await saveSession(startBlank(new Date(2026, 9, 4, 10, 0)))
+    const calls = fakeApi({ 'GET /programs': [], 'GET /exercises': library })
+    renderApp('/session')
+    await screen.findByRole('button', { name: '+ Exercise' })
+    await waitFor(() => expect(calls.some((c) => c.key === 'GET /exercises')).toBe(true), { timeout: 3000 })
+    loseSignal()
+    await userEvent.click(screen.getByRole('button', { name: '+ Exercise' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Exercise name' }), 'Squ{Enter}')
+    expect(await screen.findByRole('button', { name: 'Set 1 done' })).toBeInTheDocument()
+  }, 10_000)
+
+  it('says there is no connection when a custom exercise cannot be saved', async () => {
+    await saveSession(startBlank(new Date(2026, 9, 4, 10, 0)))
+    fakeApi({ 'GET /programs': [], 'GET /exercises': library })
+    renderApp('/session')
+    await userEvent.click(await screen.findByRole('button', { name: '+ Exercise' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Exercise name' }), 'Sled Push')
+    await userEvent.click(await screen.findByRole('button', { name: /Custom/ }))
+    const sheet = await screen.findByRole('dialog')
+    await userEvent.click(sheet.querySelector('[data-group="Quads"]')!)
+    loseSignal()
+    onlineManager.setOnline(false)
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('No connection.')
+    onlineManager.setOnline(true)
   })
 })

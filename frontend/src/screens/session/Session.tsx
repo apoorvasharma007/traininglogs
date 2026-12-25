@@ -11,7 +11,7 @@ import { Loading } from '@/components/QueryStatus'
 import SetSheet, { type SetTarget } from '@/components/SetSheet'
 import EffortSheet, { type EffortTarget } from '@/components/EffortSheet'
 import Sheet from '@/components/Sheet'
-import { api } from '@/lib/api'
+import { api, within } from '@/lib/api'
 import { useProgram } from '@/lib/programs'
 import { planChanges } from '@/lib/planChanges'
 import { refKey, sameExercise } from '@/lib/exercises'
@@ -168,12 +168,12 @@ export default function Session() {
       setFinishError("You haven't checked any sets. This workout session is empty.")
       return
     }
-    // The plan to compare against: cached, or fetched; offline, there's simply nothing to offer.
+    // The plan to compare against: cached, or fetched; offline or slow, there's simply nothing to offer.
     let program: Program | undefined
     if (s.programId) {
       const programId = s.programId
       program = queryClient.getQueryData<Program>(['program', programId])
-        ?? (await queryClient.fetchQuery({ queryKey: ['program', programId], queryFn: () => api<Program>(`/programs/${programId}`) }).catch(() => undefined))
+        ?? (await within(3000, queryClient.fetchQuery({ queryKey: ['program', programId], queryFn: () => api<Program>(`/programs/${programId}`) })))
     }
     const workout = program?.workouts.find((w) => w.id === s.workoutId) ?? null
     setLastFinished({
