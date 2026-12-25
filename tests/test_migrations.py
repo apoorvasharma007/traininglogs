@@ -2,13 +2,23 @@
 already ran can't be edited. Each test runs in a schema of its own, so the real tables are untouched."""
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import psycopg2
 import pytest
 
 from signed_in import TEST_DB_URL
-from traininglogs.db.db import apply_schema, get_connection, pending_migrations
+from traininglogs.db.db import MIGRATIONS, apply_schema, get_connection, pending_migrations
+
+# Each file production has run, with the checksum production recorded for it in
+# schema_migrations. Such a file never changes: an edit would reach only new databases, and
+# db.py refuses it where it already ran. A merge can edit one without a conflict (git once
+# carried a branch's schema.sql edits into 0001 as a rename). After a file runs on
+# production, add it here.
+RAN_ON_PRODUCTION = {
+    "0001_baseline.sql": "7fbdaa53844739a1ca3d445240f341e0e019afb87b5b1ff9dfecf3232370f66e",
+}
 
 
 @pytest.fixture
@@ -111,3 +121,8 @@ def test_the_test_database_has_run_every_file() -> None:
         assert pending_migrations(conn) == []
     finally:
         conn.close()
+
+
+def test_a_file_production_has_run_is_unchanged() -> None:
+    checksums = {name: hashlib.sha256((MIGRATIONS / name).read_bytes()).hexdigest() for name in RAN_ON_PRODUCTION}
+    assert checksums == RAN_ON_PRODUCTION
