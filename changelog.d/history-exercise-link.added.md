@@ -1,1 +1,0 @@
-- Tapping an exercise name in a past session opens its history.
