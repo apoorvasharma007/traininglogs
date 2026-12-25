@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import { errorText } from '@/lib/errors'
 import { isCompound } from '@/lib/compound'
 import { EQUIPMENT, JOINTS, LOGS, MOVEMENT_PATTERNS } from '@/lib/lists'
+import type { ExercisesOut, NamedExercise } from '@/lib/types'
 import { BTN, SHEET_TITLE } from '@/lib/ui'
 
 const BOX = 'h-12 rounded-xl border border-border bg-background px-3.5 text-[15px]'
@@ -33,7 +34,7 @@ const blank = (name: string) => ({
  *  (exercise-library-plan.md, section 9). Open while `name` is set; it starts as the typed text. */
 export default function CustomExerciseSheet({ name, onSaved, onClose }: {
   name: string | null
-  onSaved: (name: string) => void
+  onSaved: (exercise: NamedExercise) => void
   onClose: () => void
 }) {
   const [form, setForm] = useState(() => blank(''))
@@ -50,7 +51,7 @@ export default function CustomExerciseSheet({ name, onSaved, onClose }: {
   const setMuscles = (primary: string[], secondary: string[]) => set({ primary, secondary })
   const queryClient = useQueryClient()
   const save = useMutation({
-    mutationFn: () => api('/exercises', {
+    mutationFn: () => api<ExercisesOut['mine'][number]>('/exercises', {
       method: 'POST',
       body: {
         name: form.name, measures: LOGS.find(([l]) => l === form.log)![1], primary_muscles: form.primary,
@@ -58,7 +59,7 @@ export default function CustomExerciseSheet({ name, onSaved, onClose }: {
         compound: isCompound(form.joints), joint_actions: form.joints, movement_patterns: form.patterns,
       },
     }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['exercises'] }); onSaved(form.name.trim()) },
+    onSuccess: (saved) => { queryClient.invalidateQueries({ queryKey: ['exercises'] }); onSaved({ name: saved.name, library_exercise_id: null, custom_exercise_id: saved.id }) },
   })
   const trySave = () => {
     if (!form.name.trim()) nameBox.current?.focus()

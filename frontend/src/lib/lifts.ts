@@ -3,8 +3,8 @@ import { kg, parseDate } from '@/lib/format'
 import type { LiftPoint, LiftSummary } from '@/lib/types'
 
 /** "133.3 kg", or "19 reps" for a lift measured in reps at bodyweight. */
-export function liftValue(l: { measure: LiftSummary['measure'] }, value: number): string {
-  return l.measure === 'bodyweight_reps' ? `${value} reps` : `${kg(value)} kg`
+export function liftValue(l: { metric: LiftSummary['metric'] }, value: number): string {
+  return l.metric === 'bodyweight_reps' ? `${value} reps` : `${kg(value)} kg`
 }
 
 /** "125 kg × 2 @ 9", or "BW × 19" for a bodyweight set. */

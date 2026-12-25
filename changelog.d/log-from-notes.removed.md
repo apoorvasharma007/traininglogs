@@ -1,0 +1,1 @@
+- The "Wrote It Down Instead?" card on Train, while reading notes with AI is parked.

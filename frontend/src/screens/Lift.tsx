@@ -17,12 +17,12 @@ const RANGES = [
   { label: 'All', days: null },
 ] as const
 
-export default function Lift({ params }: { params: { name: string } }) {
-  const name = decodeURIComponent(params.name)
+export default function Lift({ params }: { params: { kind: string; id: string } }) {
+  const query = `${params.kind === 'library' ? 'library' : 'custom'}_exercise_id=${encodeURIComponent(params.id)}`
   const [range, setRange] = useState<number | null>(84)
   const lift = useQuery({
-    queryKey: ['lift', name],
-    queryFn: () => api<LiftDetail>(`/progress/lifts/${encodeURIComponent(name)}`),
+    queryKey: ['lift', query],
+    queryFn: () => api<LiftDetail>(`/progress/lift?${query}`),
   })
 
   const counted = (lift.data?.points ?? []).filter((p): p is LiftPoint & { value: number } => p.value != null)
@@ -30,7 +30,7 @@ export default function Lift({ params }: { params: { name: string } }) {
   // Sessions with no RPE have no estimate; a weighted lift plots their heaviest weight instead.
   // A bodyweight lift doesn't, since its line is reps.
   const plotted = (lift.data?.points ?? []).filter(
-    (p) => p.value != null || (lift.data?.measure !== 'bodyweight_reps' && p.heaviest_kg != null),
+    (p) => p.value != null || (lift.data?.metric !== 'bodyweight_reps' && p.heaviest_kg != null),
   )
   const shown = inRange(plotted, range)
   const hasHollow = shown.some((p) => p.value == null)
@@ -39,7 +39,7 @@ export default function Lift({ params }: { params: { name: string } }) {
 
   return (
     <div>
-      <ScreenHeader back="/progress" backLabel="Back to Progress" title={name} />
+      <ScreenHeader back="/progress" backLabel="Back to Progress" title={lift.data?.name ?? ''} />
       {lift.isPending && <Loading />}
       {lift.isError && <LoadError error={lift.error} retry={() => lift.refetch()} />}
       {lift.data && plotted.length === 0 && <p className="px-1 text-[15px] text-muted-foreground">Not logged yet</p>}
@@ -47,7 +47,7 @@ export default function Lift({ params }: { params: { name: string } }) {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1 px-1">
             <span className="text-[13px] text-muted-foreground">
-              {lift.data.measure === 'bodyweight_reps' ? 'Reps at Bodyweight' : 'Estimated Max'}
+              {lift.data.metric === 'bodyweight_reps' ? 'Reps at Bodyweight' : 'Estimated Max'}
             </span>
             {latest ? (
               <span className="flex items-baseline gap-2.5">
@@ -84,7 +84,7 @@ export default function Lift({ params }: { params: { name: string } }) {
 
           <div className="rounded-2xl border border-border bg-card px-2 pt-3 pb-2">
             <LineChart
-              label={`${name} by session`}
+              label={`${lift.data.name} by session`}
               points={shown.map((p) => ({
                 value: p.value ?? p.heaviest_kg!,
                 tick: shortDate(p.date),
@@ -94,7 +94,7 @@ export default function Lift({ params }: { params: { name: string } }) {
               format={(v) => liftValue(lift.data, v)}
               hollowLabel="heaviest"
             />
-            {lift.data.measure !== 'bodyweight_reps' && (
+            {lift.data.metric !== 'bodyweight_reps' && (
               <p className="px-2 pt-1 text-[13px] text-muted-foreground">
                 Estimated from sets with an RPE.{hasHollow && ' ○ Heaviest weight, for sessions with no RPE.'}
               </p>

@@ -6,6 +6,7 @@ import { Link } from 'wouter'
 import PageTitle from '@/components/PageTitle'
 import { LoadError, Loading } from '@/components/QueryStatus'
 import { api } from '@/lib/api'
+import { liftPath, refKey } from '@/lib/exercises'
 import { liftValue } from '@/lib/lifts'
 import type { LiftSummary, LiftsOut } from '@/lib/types'
 
@@ -15,7 +16,7 @@ function LiftTile({ lift }: { lift: LiftSummary }) {
   const Trend = lift.trend ? TREND[lift.trend] : null
   return (
     <Link
-      href={`/progress/${encodeURIComponent(lift.name)}`}
+      href={liftPath(lift)}
       className="flex min-h-32 flex-col gap-1.5 rounded-2xl border border-border bg-card p-3.5 transition active:scale-[0.98]"
     >
       <span className="text-[15px] font-semibold">{lift.name}</span>
@@ -25,7 +26,7 @@ function LiftTile({ lift }: { lift: LiftSummary }) {
             'Not logged yet'
           ) : (
             <>
-              <span>{lift.measure === 'bodyweight_reps' ? 'No bodyweight sets yet' : 'No sets with an RPE yet'}</span>
+              <span>{lift.metric === 'bodyweight_reps' ? 'No bodyweight sets yet' : 'No sets with an RPE yet'}</span>
               <span>{lift.sessions} {lift.sessions === 1 ? 'session' : 'sessions'}</span>
             </>
           )}
@@ -59,7 +60,7 @@ export default function Progress() {
         <>
           <div className="grid grid-cols-2 gap-2.5">
             {lifts.data.key_lifts.map((l) => (
-              <LiftTile key={l.name} lift={l} />
+              <LiftTile key={refKey(l)} lift={l} />
             ))}
           </div>
           {lifts.data.other_lifts.length > 0 && (
@@ -78,8 +79,8 @@ export default function Progress() {
               <Collapse open={showOthers}>
                 {lifts.data.other_lifts.map((l) => (
                   <Link
-                    key={l.name}
-                    href={`/progress/${encodeURIComponent(l.name)}`}
+                    key={refKey(l)}
+                    href={liftPath(l)}
                     className="flex min-h-12 items-center justify-between border-t border-border/60 px-4 text-[15px] active:bg-muted"
                   >
                     <span>{l.name}</span>

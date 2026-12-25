@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { startBlank } from '@/lib/session'
 import { saveSession as store } from '@/lib/store'
 import type { Program } from '@/lib/types'
-import { fakeApi, renderApp } from '@/test-utils'
+import { fakeApi, renderApp, named } from '@/test-utils'
 
 function program(patch: Partial<Program> = {}): Program {
   return {
@@ -15,7 +15,7 @@ function program(patch: Partial<Program> = {}): Program {
     workouts: [
       { id: 'w1', position: 1, name: 'Upper Strength', last_done: null, warmup: [], cooldown: [], exercises: [] },
       { id: 'w2', position: 2, name: 'Lower Strength', last_done: null, warmup: [], cooldown: [], exercises: [
-        { name: 'Seated Leg Hamstring Curl', warmup_sets: 2, working_sets: 3, target_reps: 12, amrap: false, alternatives: [] },
+        { ...named('Seated Leg Hamstring Curl'), warmup_sets: 2, working_sets: 3, target_reps: 12, amrap: false, alternatives: [] },
       ] },
     ],
     ...patch,
@@ -31,7 +31,7 @@ describe('Train', () => {
   it('shows the program you follow and starts its next workout', async () => {
     const calls = fakeApi({
       'GET /programs': [program()],
-      'GET /exercises/last?name=Seated%20Leg%20Hamstring%20Curl': [],
+      'GET /exercises/last?library_exercise_id=id-seated-leg-hamstring-curl': [],
     })
     const location = renderApp('/')
     expect(await screen.findByText('Bodybuilding Transformation · Ramp-up')).toBeInTheDocument()
@@ -69,7 +69,7 @@ describe('Train', () => {
 
   it('lists the first 4 exercises and counts the rest', async () => {
     const many = program()
-    many.workouts[1].exercises = Array.from({ length: 8 }, (_, i) => ({ name: `Exercise ${i + 1}`, warmup_sets: 0, working_sets: 3, target_reps: 10, amrap: false, alternatives: [] }))
+    many.workouts[1].exercises = Array.from({ length: 8 }, (_, i) => ({ ...named(`Exercise ${i + 1}`), warmup_sets: 0, working_sets: 3, target_reps: 10, amrap: false, alternatives: [] }))
     fakeApi({ 'GET /programs': [many] })
     renderApp('/')
     expect(await screen.findByText('Exercise 4')).toBeInTheDocument()
@@ -97,11 +97,10 @@ describe('Train', () => {
     expect(screen.queryByText('Deload Due')).not.toBeInTheDocument()
   })
 
-  it('offers an ad-hoc workout, notes, and repeating a past session', async () => {
+  it('offers an ad-hoc workout and repeating a past session', async () => {
     fakeApi({ 'GET /programs': [program()] })
     renderApp('/')
     expect(await screen.findByRole('button', { name: /Ad-hoc Workout/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Wrote It Down Instead\?/ })).toHaveAttribute('href', '/log')
     expect(screen.getByRole('link', { name: 'Repeat a Past Session' })).toHaveAttribute('href', '/history')
   })
 

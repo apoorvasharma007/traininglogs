@@ -2,10 +2,10 @@
 // custom exercises and your unrecognized names, closest match first, typos allowed. A name of
 // yours linked to a library exercise is a search word for that exercise, like its other names.
 import MiniSearch from 'minisearch'
-import type { ExercisesOut } from '@/lib/types'
+import { namedExercise } from '@/lib/exercises'
+import type { ExercisesOut, NamedExercise } from '@/lib/types'
 
-export type ExerciseResult = {
-  name: string
+export type ExerciseResult = NamedExercise & {
   kind: 'library' | 'custom' | 'unrecognized'
   matched: string | null // the search word that matched when the name didn't: `Matches "rdl"`
 }
@@ -19,11 +19,11 @@ const nameKey = (name: string) => name.split(/\s+/).filter(Boolean).join(' ').to
  *  when no exercise has exactly the typed name, so "Add '…' as your own" can show. */
 export function exerciseSearch({ library, mine }: ExercisesOut) {
   const aliases = new Map<string, string[]>()
-  for (const m of mine) if (m.exercise_id) aliases.set(m.exercise_id, [...(aliases.get(m.exercise_id) ?? []), m.name])
+  for (const m of mine) if (m.linked_library_exercise_id) aliases.set(m.linked_library_exercise_id, [...(aliases.get(m.linked_library_exercise_id) ?? []), m.name])
   const docs: Doc[] = [
-    ...library.map((e) => ({ id: `library-${e.id}`, name: e.name, kind: 'library' as const, matched: null, words: [...e.other_names, ...(aliases.get(e.id) ?? [])] })),
-    ...mine.filter((m) => !m.exercise_id).map((m) => ({
-      id: `mine-${m.id}`, name: m.name, kind: m.primary_muscles.length ? 'custom' as const : 'unrecognized' as const, matched: null, words: [],
+    ...library.map((e) => ({ id: `library-${e.id}`, name: e.name, library_exercise_id: e.id, custom_exercise_id: null, kind: 'library' as const, matched: null, words: [...e.other_names, ...(aliases.get(e.id) ?? [])] })),
+    ...mine.filter((m) => !m.linked_library_exercise_id).map((m) => ({
+      id: `mine-${m.id}`, name: m.name, library_exercise_id: null, custom_exercise_id: m.id, kind: m.primary_muscles.length ? 'custom' as const : 'unrecognized' as const, matched: null, words: [],
     })),
   ]
   const byId = new Map(docs.map((d) => [d.id, d]))
@@ -46,12 +46,13 @@ export function exerciseSearch({ library, mine }: ExercisesOut) {
     const hits = index.search(query, { fuzzy }).sort((a, b) =>
       Number(exact(b.id)) - Number(exact(a.id)) || b.score - a.score || byId.get(a.id)!.name.localeCompare(byId.get(b.id)!.name))
     const results = hits.slice(0, 6).map((hit) => {
-      const { name, kind, words } = byId.get(hit.id)!
-      if (byName.has(hit.id)) return { name, kind, matched: null }
+      const { kind, words, ...doc } = byId.get(hit.id)!
+      const found = { ...namedExercise(doc), kind }
+      if (byName.has(hit.id)) return { ...found, matched: null }
       // The search word typed exactly, else the one holding the most matched terms, the shortest on a tie.
       const covers = (w: string) => (nameKey(w) === key ? Infinity : tokenize(w.toLowerCase()).filter((t) => hit.terms.includes(t)).length)
       const best = words.reduce((a, b) => (covers(b) > covers(a) || (covers(b) === covers(a) && b.length < a.length) ? b : a))
-      return { name, kind, matched: best }
+      return { ...found, matched: best }
     })
     return { results, canAdd: key !== '' && !names.has(key) }
   }

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { exerciseSearch } from './exerciseSearch'
 
 const lib = (id: string, name: string, other_names: string[] = []) => ({ id, name, other_names })
+const lib3 = { name: 'Romanian Deadlift (Barbell)', library_exercise_id: '3', custom_exercise_id: null }
+const clean = { name: 'Clean (Barbell)', library_exercise_id: '5', custom_exercise_id: null }
 const search = exerciseSearch({
   library: [
     lib('1', 'Bench Press (Barbell)', ['bench press', 'bench']),
@@ -11,10 +13,10 @@ const search = exerciseSearch({
     lib('5', 'Clean (Barbell)', ['clean']),
   ],
   mine: [
-    { id: 'a', name: 'Barbell Clean', exercise_id: '5', primary_muscles: [] },
-    { id: 'd', name: 'Olympic Pull', exercise_id: '5', primary_muscles: [] },
-    { id: 'b', name: 'Zercher Squat', exercise_id: null, primary_muscles: ['Vastus Muscles'] },
-    { id: 'c', name: 'Shoulder Press', exercise_id: null, primary_muscles: [] },
+    { id: 'a', name: 'Barbell Clean', linked_library_exercise_id: '5', primary_muscles: [] },
+    { id: 'd', name: 'Olympic Pull', linked_library_exercise_id: '5', primary_muscles: [] },
+    { id: 'b', name: 'Zercher Squat', linked_library_exercise_id: null, primary_muscles: ['Vastus Muscles'] },
+    { id: 'c', name: 'Shoulder Press', linked_library_exercise_id: null, primary_muscles: [] },
   ],
 })
 const names = (q: string) => search(q).results.map((r) => r.name)
@@ -38,18 +40,18 @@ describe('exerciseSearch', () => {
   })
 
   it('shows the search word that matched when the name did not', () => {
-    expect(search('rdl').results).toEqual([{ name: 'Romanian Deadlift (Barbell)', kind: 'library', matched: 'rdl' }])
+    expect(search('rdl').results).toEqual([{ ...lib3, kind: 'library', matched: 'rdl' }])
     expect(search('bench').results[0].matched).toBeNull()
   })
 
   it('finds a library exercise by your linked name, without a row of its own', () => {
-    expect(search('olympic').results).toEqual([{ name: 'Clean (Barbell)', kind: 'library', matched: 'Olympic Pull' }])
-    expect(search('barbell clean').results).toEqual([{ name: 'Clean (Barbell)', kind: 'library', matched: null }])
+    expect(search('olympic').results).toEqual([{ ...clean, kind: 'library', matched: 'Olympic Pull' }])
+    expect(search('barbell clean').results).toEqual([{ ...clean, kind: 'library', matched: null }])
   })
 
   it('includes your custom exercises and unrecognized names', () => {
-    expect(search('zercher').results).toEqual([{ name: 'Zercher Squat', kind: 'custom', matched: null }])
-    expect(search('shoulder').results).toEqual([{ name: 'Shoulder Press', kind: 'unrecognized', matched: null }])
+    expect(search('zercher').results).toEqual([{ name: 'Zercher Squat', library_exercise_id: null, custom_exercise_id: 'b', kind: 'custom', matched: null }])
+    expect(search('shoulder').results).toEqual([{ name: 'Shoulder Press', library_exercise_id: null, custom_exercise_id: 'c', kind: 'unrecognized', matched: null }])
   })
 
   it('offers Add only when nothing has exactly the typed name', () => {

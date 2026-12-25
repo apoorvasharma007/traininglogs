@@ -5,13 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveSession } from '@/lib/store'
 import { setEffort, startBlank, startFromWorkout } from '@/lib/session'
 import { clearLastFinished, type Finished } from '@/screens/session/finished'
-import { fakeApi, renderApp } from '@/test-utils'
+import { fakeApi, renderApp, named } from '@/test-utils'
 
 const workout = {
   id: 'w1', position: 1, name: 'Bench', last_done: null, warmup: [], cooldown: [],
-  exercises: [{ name: 'Squat', warmup_sets: 0, working_sets: 2, target_reps: 2, amrap: false, alternatives: [] }],
+  exercises: [{ ...named('Squat'), warmup_sets: 0, working_sets: 2, target_reps: 2, amrap: false, alternatives: [] }],
 }
-const lasts = [{ name: 'Squat', date: '2026-10-02', notes: 'better depth', warmup_sets: [], sets: [{ weight_kg: 125, reps: 2, notes: null }] }]
+const lasts = [{ ...named('Squat'), date: '2026-10-02', notes: 'better depth', warmup_sets: [], sets: [{ weight_kg: 125, reps: 2, notes: null }] }]
 
 /** Ticking a working set asks how hard it was; this skips it, as swiping the sheet down does. */
 async function skipEffort() {
@@ -248,7 +248,7 @@ describe('Session', () => {
 
   it('ticks a set by itself once its weight and reps are typed and the keyboard leaves it', async () => {
     await saveSession(startBlank(new Date(2026, 9, 4, 10, 0)))
-    fakeApi({ 'GET /exercises': { library: [{ id: '1', name: 'Squat', other_names: [] }], mine: [] } })
+    fakeApi({ 'GET /exercises': { library: [{ id: 'id-squat', name: 'Squat', other_names: [] }], mine: [] } })
     renderApp('/session')
     await userEvent.click(await screen.findByRole('button', { name: '+ Exercise' }))
     await userEvent.type(screen.getByRole('combobox', { name: 'Exercise name' }), 'Squat{Enter}')
@@ -299,9 +299,9 @@ describe('Session', () => {
 
   it('switches an exercise to an alternative from the swap icon', async () => {
     await saveSession(startFromWorkout(
-      { ...workout, exercises: [{ name: 'Shoulder Press', warmup_sets: 0, working_sets: 1, target_reps: 5, amrap: false, alternatives: ['Bench press'] }] },
+      { ...workout, exercises: [{ ...named('Shoulder Press'), warmup_sets: 0, working_sets: 1, target_reps: 5, amrap: false, alternatives: [named('Bench press')] }] },
       '1 · Bench', 'p1',
-      [{ name: 'Bench press', date: '2026-10-02', notes: 'still hard', warmup_sets: [], sets: [{ weight_kg: 90, reps: 2, notes: null }] }],
+      [{ ...named('Bench press'), date: '2026-10-02', notes: 'still hard', warmup_sets: [], sets: [{ weight_kg: 90, reps: 2, notes: null }] }],
       new Date(2026, 9, 4, 10, 0)))
     fakeApi({})
     renderApp('/session')
@@ -315,8 +315,8 @@ describe('Session', () => {
   it('collapses an exercise when its last set is ticked, and opens it again on tap', async () => {
     await saveSession(startFromWorkout(
       { ...workout, exercises: [
-        { name: 'Squat', warmup_sets: 0, working_sets: 1, target_reps: 2, amrap: false, alternatives: [] },
-        { name: 'Bench press', warmup_sets: 0, working_sets: 1, target_reps: 2, amrap: false, alternatives: [] },
+        { ...named('Squat'), warmup_sets: 0, working_sets: 1, target_reps: 2, amrap: false, alternatives: [] },
+        { ...named('Bench press'), warmup_sets: 0, working_sets: 1, target_reps: 2, amrap: false, alternatives: [] },
       ] },
       '1 · Bench', 'p1', [], new Date(2026, 9, 4, 10, 0)))
     fakeApi({})
@@ -401,7 +401,7 @@ describe('Session', () => {
 
   it('reorders exercises from a drag list in the exercise menu', async () => {
     await saveSession(startFromWorkout(
-      { ...workout, exercises: [...workout.exercises, { name: 'Bench press', warmup_sets: 0, working_sets: 1, target_reps: 5, amrap: false, alternatives: [] }] },
+      { ...workout, exercises: [...workout.exercises, { ...named('Bench press'), warmup_sets: 0, working_sets: 1, target_reps: 5, amrap: false, alternatives: [] }] },
       '1 · Bench', 'p1', lasts, new Date(2026, 9, 4, 10, 0),
     ))
     fakeApi({})

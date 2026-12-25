@@ -35,3 +35,6 @@ export function fakeApi(routes: Record<string, unknown | Handler>) {
   }) as typeof fetch
   return calls
 }
+
+/** A library exercise as the API names it; its id follows from the name, so fixtures line up. */
+export const named = (name: string) => ({ name, library_exercise_id: `id-${name.toLowerCase().replace(/\W+/g, '-')}`, custom_exercise_id: null })

@@ -7,6 +7,7 @@ from datetime import date
 from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Response
@@ -18,7 +19,8 @@ import psycopg2
 from psycopg2.pool import ThreadedConnectionPool
 
 from traininglogs.api.auth import bearer, user_for, verify
-from traininglogs.db.fetch import get_exercise_history, get_session, get_sessions
+from traininglogs.db.fetch import get_session, get_sessions
+from traininglogs.db.insert import UnknownExercise
 from traininglogs.api.schemas import (
     AiUsage,
     CaptureIn,
@@ -28,7 +30,6 @@ from traininglogs.api.schemas import (
     CorrectIn,
     CorrectOut,
     EditIn,
-    ExerciseHistoryRow,
     ExercisesOut,
     LastExercise,
     LiftDetail,
@@ -175,6 +176,12 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(UnknownExercise)
+def unknown_exercise(request, error: UnknownExercise):
+    """Any save that names an exercise by an id that isn't the library's or the person's."""
+    return JSONResponse(status_code=422, content={"detail": str(error)})
+
+
 @app.get("/config")
 def public_config():
     """What the app needs before anyone signs in: this environment's Supabase project, its
@@ -229,11 +236,18 @@ def save_session(body: ManualSessionIn, response: Response, conn=Depends(_db), u
 
 
 @app.get("/exercises/last", response_model=list[LastExercise])
-def last_exercises(name: list[str] = Query(default=[]), conn=Depends(_db), user: str = Depends(_user)):
-    """Last time for each named exercise: the latest session that had it, from any program."""
+def last_exercises(
+    library_exercise_id: list[UUID] = Query(default=[]),
+    custom_exercise_id: list[UUID] = Query(default=[]),
+    conn=Depends(_db),
+    user: str = Depends(_user),
+):
+    """Last time for each exercise asked for: the latest session that had it, from any program."""
     from traininglogs.db.fetch import get_last_exercises
 
-    return get_last_exercises(conn, user, name)
+    refs = [{"library_exercise_id": str(i)} for i in library_exercise_id]
+    refs += [{"custom_exercise_id": str(i)} for i in custom_exercise_id]
+    return get_last_exercises(conn, user, refs)
 
 
 NO_LIBRARY_EXERCISE = "No library exercise with that id."
@@ -253,22 +267,22 @@ def my_exercise_add(body: MyExerciseIn, conn=Depends(_db), user: str = Depends(_
     return _save_my_exercise(conn, user, body)
 
 
-@app.put("/exercises/{user_exercise_id}", response_model=MyExercise)
-def my_exercise_change(user_exercise_id: str, body: MyExerciseIn, conn=Depends(_db), user: str = Depends(_user)):
+@app.put("/exercises/{custom_exercise_id}", response_model=MyExercise)
+def my_exercise_change(custom_exercise_id: str, body: MyExerciseIn, conn=Depends(_db), user: str = Depends(_user)):
     """Changes one of the person's own exercises: its name, what it records, or its link."""
-    saved = _save_my_exercise(conn, user, body, user_exercise_id) if _is_id(user_exercise_id) else None
+    saved = _save_my_exercise(conn, user, body, custom_exercise_id) if _is_id(custom_exercise_id) else None
     if saved is None:
         raise HTTPException(status_code=404, detail="No exercise with that id.")
     return saved
 
 
-def _save_my_exercise(conn, user: str, body: MyExerciseIn, user_exercise_id: str | None = None) -> dict | None:
+def _save_my_exercise(conn, user: str, body: MyExerciseIn, custom_exercise_id: str | None = None) -> dict | None:
     from traininglogs.db.insert import NameTaken, save_my_exercise
 
-    if body.exercise_id is not None and not _is_id(body.exercise_id):
+    if body.linked_library_exercise_id is not None and not _is_id(body.linked_library_exercise_id):
         raise HTTPException(status_code=422, detail=NO_LIBRARY_EXERCISE)
     try:
-        return save_my_exercise(conn, user, body.model_dump(), user_exercise_id)
+        return save_my_exercise(conn, user, body.model_dump(), custom_exercise_id)
     except NameTaken as e:
         raise HTTPException(status_code=409, detail=str(e))
     except psycopg2.errors.CheckViolation:
@@ -302,10 +316,8 @@ def progress_lifts(conn=Depends(_db), user: str = Depends(_user)):
     """Key lifts, then other lifts trained in 3 or more sessions: each with its latest and best
     estimated max (or best reps at bodyweight), and the trend over the last 4 weeks."""
     from traininglogs.analytics.progress import lift_summaries
-    from traininglogs.db.fetch import get_working_set_rows
+    from traininglogs.db.fetch import get_key_lifts, get_working_set_rows
     from traininglogs.db.programs import utc_today
-
-    from traininglogs.db.fetch import get_key_lifts
 
     return lift_summaries(get_working_set_rows(conn, user), utc_today(), get_key_lifts(conn, user))
 
@@ -314,25 +326,38 @@ def progress_lifts(conn=Depends(_db), user: str = Depends(_user)):
 def put_key_lifts(body: KeyLiftsIn, conn=Depends(_db), user: str = Depends(_user)):
     """Saves which lifts Progress shows first, in this order, and returns Progress's lifts."""
     from traininglogs.analytics.progress import lift_summaries
-    from traininglogs.db.fetch import get_working_set_rows
+    from traininglogs.db.fetch import get_key_lifts, get_working_set_rows
     from traininglogs.db.insert import set_key_lifts
     from traininglogs.db.programs import utc_today
 
-    set_key_lifts(conn, user, body.names)
-    return lift_summaries(get_working_set_rows(conn, user), utc_today(), body.names)
+    set_key_lifts(conn, user, [lift.model_dump(mode="json") for lift in body.lifts])
+    return lift_summaries(get_working_set_rows(conn, user), utc_today(), get_key_lifts(conn, user))
 
 
-@app.get("/progress/lifts/{name}", response_model=LiftDetail)
-def progress_lift(name: str, conn=Depends(_db), user: str = Depends(_user)):
-    """One lift's sessions, oldest first: the value, the set behind it, records and goal."""
+@app.get("/progress/lift", response_model=LiftDetail)
+def progress_lift(
+    library_exercise_id: UUID | None = None,
+    custom_exercise_id: UUID | None = None,
+    conn=Depends(_db),
+    user: str = Depends(_user),
+):
+    """One lift's sessions, oldest first: the value, the set behind it, records and goal. The lift
+    is the exercise a LiftSummary names."""
     from traininglogs.analytics.progress import lift_detail
-    from traininglogs.db.fetch import get_working_set_rows
+    from traininglogs.db.fetch import get_key_lifts, get_working_set_rows
     from traininglogs.db.programs import utc_today
 
-    detail = lift_detail(get_working_set_rows(conn, user), name, utc_today())
+    ref = (_text(library_exercise_id), _text(custom_exercise_id))
+    detail = None
+    if (ref[0] is None) != (ref[1] is None):
+        detail = lift_detail(get_working_set_rows(conn, user), ref, utc_today(), get_key_lifts(conn, user))
     if detail is None:
-        raise HTTPException(status_code=404, detail="No lift with that name")
+        raise HTTPException(status_code=404, detail="No lift for that exercise")
     return detail
+
+
+def _text(value: UUID | None) -> str | None:
+    return str(value) if value is not None else None
 
 
 @app.post("/feedback", status_code=201)
@@ -375,14 +400,6 @@ def ai_usage(conn=Depends(_db), user: str = Depends(_user)):
     from traininglogs.db.fetch import get_ai_total_usd
 
     return AiUsage(total_usd=get_ai_total_usd(conn, user))
-
-
-@app.get("/exercises/{name}/history", response_model=list[ExerciseHistoryRow])
-def exercise_history(name: str, conn=Depends(_db), user: str = Depends(_user)):
-    rows = get_exercise_history(conn, user, name)
-    if not rows:
-        raise HTTPException(status_code=404, detail="No sessions with this exercise yet.")
-    return rows
 
 
 @app.post("/inputs", response_model=CaptureOut)
@@ -606,11 +623,11 @@ def programs_create(body: ProgramIn, conn=Depends(_db), user: str = Depends(_use
 
 
 @app.get("/templates", response_model=list[ProgramTemplate])
-def templates_list(user: str = Depends(_user)):
+def templates_list(conn=Depends(_db), user: str = Depends(_user)):
     """Ready-made programs to copy from."""
-    from traininglogs.program_templates import TEMPLATES
+    from traininglogs.program_templates import templates
 
-    return TEMPLATES
+    return templates(conn)
 
 
 @app.post("/templates/{template_id}/copy", response_model=ProgramOut, status_code=201)
@@ -619,10 +636,10 @@ def templates_copy(template_id: str, conn=Depends(_db), user: str = Depends(_use
     from traininglogs.db.programs import create_program
     from traininglogs.program_templates import get_template
 
-    template = get_template(template_id)
+    template = get_template(conn, template_id)
     if template is None:
         raise HTTPException(status_code=404, detail="Couldn't find this template.")
-    workouts = [w.model_dump() for w in template.workouts]
+    workouts = [w.model_dump(mode="json") for w in template.workouts]
     return _program_or_404(conn, user, create_program(conn, user, template.name, workouts))
 
 
@@ -700,7 +717,7 @@ def workouts_set_exercises(workout_id: str, body: WorkoutExercisesIn, conn=Depen
     from traininglogs.db.programs import set_workout_exercises
 
     program_id = _workout_program_or_404(conn, user, workout_id)
-    set_workout_exercises(conn, user, workout_id, [e.model_dump() for e in body.exercises])
+    set_workout_exercises(conn, user, workout_id, [e.model_dump(mode="json") for e in body.exercises])
     return _program_or_404(conn, user, program_id)
 
 

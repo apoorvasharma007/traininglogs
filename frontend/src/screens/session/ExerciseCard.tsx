@@ -7,6 +7,7 @@ import ExercisePicker from '@/components/ExercisePicker'
 import NoteBox from '@/components/NoteBox'
 import NumberBox from '@/components/NumberBox'
 import type { LiveExercise, LiveSet } from '@/lib/session'
+import type { NamedExercise } from '@/lib/types'
 import ColumnHead from '@/components/ColumnHead'
 import { BTN } from '@/lib/ui'
 
@@ -37,7 +38,7 @@ export default function ExerciseCard({
   onEntered: (set: LiveSet) => void
   onAddSet: () => void
   onMenu: () => void
-  onRename: (name: string) => void
+  onRename: (exercise: NamedExercise) => void
   onSwitch: () => void
   /** Shown as one line: folded by hand, or all sets ticked and not opened again. */
   collapsed: boolean
@@ -186,7 +187,7 @@ export default function ExerciseCard({
 }
 
 /** The exercise's name, picked from the list under the box; leaving the box saves nothing. */
-function NameField({ initial, onCommit }: { initial: string; onCommit: (name: string) => void }) {
+function NameField({ initial, onCommit }: { initial: string; onCommit: (exercise: NamedExercise) => void }) {
   const [name, setName] = useState(initial)
   return (
     <>

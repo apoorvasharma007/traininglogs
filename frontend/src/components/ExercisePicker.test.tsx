@@ -4,19 +4,20 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import ExercisePicker from '@/components/ExercisePicker'
+import type { NamedExercise } from '@/lib/types'
 import { fakeApi } from '@/test-utils'
 
-function Box({ onPick }: { onPick: (name: string) => void }) {
+function Box({ onPick }: { onPick: (exercise: NamedExercise) => void }) {
   const [value, setValue] = useState('')
   return <ExercisePicker aria-label="Exercise name" value={value} onChange={(e) => setValue(e.target.value)} onPick={onPick} />
 }
 
 function renderBox() {
   const calls = fakeApi({
-    'POST /exercises': {},
+    'POST /exercises': { id: 'new', name: 'zercher squat paused' },
     'GET /exercises': {
       library: [{ id: '1', name: 'Romanian Deadlift (Barbell)', other_names: ['rdl'] }],
-      mine: [{ id: 'a', name: 'Zercher Squat', exercise_id: null, primary_muscles: ['Vastus Muscles'] }],
+      mine: [{ id: 'a', name: 'Zercher Squat', linked_library_exercise_id: null, primary_muscles: ['Vastus Muscles'] }],
     },
   })
   const onPick = vi.fn()
@@ -37,7 +38,7 @@ describe('ExercisePicker', () => {
     await userEvent.type(box, 'rdl')
     expect(await screen.findByText('Matches "rdl"')).toBeInTheDocument()
     await userEvent.click(screen.getByText('Romanian Deadlift (Barbell)'))
-    expect(onPick).toHaveBeenCalledWith('Romanian Deadlift (Barbell)')
+    expect(onPick).toHaveBeenCalledWith({ name: 'Romanian Deadlift (Barbell)', library_exercise_id: '1', custom_exercise_id: null })
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -53,7 +54,7 @@ describe('ExercisePicker', () => {
     await userEvent.click(document.querySelector('[data-group="Quads"]')!) // marks both quad muscles
     await userEvent.click(screen.getByRole('button', { name: 'Rectus Femoris' })) // unticks one
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(onPick).toHaveBeenCalledWith('zercher squat paused')
+    expect(onPick).toHaveBeenCalledWith({ name: 'zercher squat paused', library_exercise_id: null, custom_exercise_id: 'new' })
     expect(calls.find((c) => c.key === 'POST /exercises')?.body).toMatchObject({
       name: 'zercher squat paused', primary_muscles: ['Vastus Muscles'], measures: ['weight', 'reps'],
     })
@@ -65,7 +66,7 @@ describe('ExercisePicker', () => {
     await userEvent.type(box, 'rdl')
     await screen.findByText('Matches "rdl"')
     await userEvent.keyboard('{Enter}')
-    expect(onPick).toHaveBeenCalledWith('Romanian Deadlift (Barbell)')
+    expect(onPick).toHaveBeenCalledWith({ name: 'Romanian Deadlift (Barbell)', library_exercise_id: '1', custom_exercise_id: null })
   })
 
   it('Enter on a new name with no match opens the Custom Exercise sheet', async () => {

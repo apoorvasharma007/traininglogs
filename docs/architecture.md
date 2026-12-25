@@ -28,6 +28,9 @@ sign-in pass on every request and never stores passwords.
 
 ## How a note becomes a session
 
+Parked: the confirmation card sends names, so confirming one returns `422`, and Train has no
+entry to Log from Notes.
+
 1. The Log from Notes screen sends the note: `POST /inputs`.
 2. `ingest/extract.py` saves it as an input, then `agent/extraction.py` runs the AI extraction:
    one call splits the note into exercises, one reads the session header, then one call per
@@ -53,7 +56,15 @@ server refuses is set apart so it doesn't hold back the others.
 Programs, program workouts and following live in `db/programs.py`, behind `/programs` and
 `/workouts`. Program templates are in code (`program_templates.py`). The Train tab starts the
 followed program's next program workout with last time's weights (`GET /exercises/last`).
-Progress reads sessions through `analytics/` (`/progress/lifts`).
+Progress reads sessions through `analytics/` (`/progress/lifts`, `/progress/lift`).
+
+## Exercises
+
+Every exercise in a session, a program workout or an alternative points at a library exercise
+(`library_exercises`) or one of the person's custom exercises (`custom_exercises`), exactly one;
+the database checks it. The app sends that id, never a name, and the server copies the name onto
+the row for showing. Reads match by id, and a linked custom exercise counts as its library
+exercise. Key Lifts are a list of ids in `users.key_lifts`.
 
 ## Where data lives and who sees it
 
