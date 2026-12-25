@@ -12,7 +12,7 @@ import HeaderName, { EditButton } from '@/components/HeaderName'
 import { LoadError, Loading } from '@/components/QueryStatus'
 import ScreenHeader from '@/components/ScreenHeader'
 import Sheet from '@/components/Sheet'
-import { useEditingFlag } from '@/lib/editing'
+import { useDraft, useEditingFlag } from '@/lib/editing'
 import { NO_EXERCISE, refKey, sameExercise } from '@/lib/exercises'
 import { choicesText, planBody, useProgram, useProgramChange, workoutName } from '@/lib/programs'
 import PlanSets from '@/components/PlanSets'
@@ -34,7 +34,7 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
   const program = useProgram(params.id)
   const change = useProgramChange(params.id)
   const [, navigate] = useLocation()
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [draft, setDraft] = useDraft<Draft>(params.wid)
   const startEditing = (w: Workout) =>
     setDraft({ name: workoutName(w), exercises: w.exercises, warmup: w.warmup, cooldown: w.cooldown })
   // Which exercise is open in the drawer: its index, or "new".

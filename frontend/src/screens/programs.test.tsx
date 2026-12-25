@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { workingText, workoutName } from '@/lib/programs'
@@ -205,6 +205,34 @@ describe('Programs', () => {
     expect(await screen.findByRole('heading', { name: 'Workout 2' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
     expect(calls.filter((c) => !c.key.startsWith('GET'))).toEqual([])
+  })
+
+  it('keeps an unsaved edit when the screen is left by the back button', async () => {
+    fakeApi({ 'GET /programs/p1': program(), 'GET /programs': [program()] })
+    const location = renderApp('/programs/p1/workouts/w2')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await userEvent.clear(screen.getByLabelText('Workout name'))
+    await userEvent.type(screen.getByLabelText('Workout name'), 'Light')
+
+    act(() => location.navigate('/programs/p1'))
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    act(() => location.navigate('/programs/p1/workouts/w2'))
+    expect(await screen.findByLabelText('Workout name')).toHaveValue('Light')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard Changes' }))
+    act(() => location.navigate('/programs/p1'))
+    act(() => location.navigate('/programs/p1/workouts/w2'))
+    expect(await screen.findByRole('heading', { name: 'Workout 2' })).toBeInTheDocument()
+  })
+
+  it('does not stay in edit mode after leaving with nothing changed', async () => {
+    fakeApi({ 'GET /programs/p1': program(), 'GET /programs': [program()] })
+    const location = renderApp('/programs/p1/workouts/w2')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    act(() => location.navigate('/programs/p1'))
+    act(() => location.navigate('/programs/p1/workouts/w2'))
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
   })
 
   it('reorders and renames a program only on Save', async () => {
