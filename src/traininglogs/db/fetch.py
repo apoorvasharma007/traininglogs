@@ -325,14 +325,20 @@ def get_export_rows(conn: Connection, user_id: str) -> list[dict]:
                    w.name AS workout_name, e.position AS exercise_number, e.name AS exercise,
                    e.notes AS exercise_notes, x.kind AS set_kind, x.position AS set_number,
                    x.weight_kg, x.reps_full AS reps, x.reps_partial, x.rpe, x.duration_seconds,
-                   x.distance_meters, x.notes AS set_notes
+                   x.distance_meters, x.notes AS set_notes,
+                   (SELECT json_agg(json_build_object('number', m.position, 'name', m.name, 'reps', m.reps,
+                            'duration_seconds', m.duration_seconds, 'notes', m.notes) ORDER BY m.position)
+                    FROM workout_session_warmups m WHERE m.user_id = s.user_id AND m.session_id = s.id) AS warmup,
+                   (SELECT json_agg(json_build_object('number', m.position, 'name', m.name, 'reps', m.reps,
+                            'duration_seconds', m.duration_seconds, 'notes', m.notes) ORDER BY m.position)
+                    FROM workout_session_cooldowns m WHERE m.user_id = s.user_id AND m.session_id = s.id) AS cooldown
             FROM workout_sessions s
             LEFT JOIN program_workouts w ON w.user_id = s.user_id AND w.id = s.program_workout_id
             LEFT JOIN programs p ON p.user_id = w.user_id AND p.id = w.program_id
             LEFT JOIN workout_session_exercises e ON e.user_id = s.user_id AND e.session_id = s.id
             LEFT JOIN workout_session_sets x ON x.user_id = e.user_id AND x.session_exercise_id = e.id
             WHERE s.user_id = %s
-            ORDER BY s.date, s.created_at, e.position, x.kind, x.position  -- warmup sorts before working
+            ORDER BY s.date, s.created_at, s.id, e.position, x.kind, x.position  -- warmup sorts before working
             """,
             (user_id,),
         )
