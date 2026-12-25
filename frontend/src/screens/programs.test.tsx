@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { workingText, workoutName } from '@/lib/programs'
 import type { Program } from '@/lib/types'
-import { fakeApi, renderApp } from '@/test-utils'
+import { fakeApi, renderApp, named } from '@/test-utils'
 
 function program(patch: Partial<Program> = {}): Program {
   return {
@@ -16,13 +16,15 @@ function program(patch: Partial<Program> = {}): Program {
     deload: { days_since: 0, due: false, in_progress: 0 },
     workouts: [
       { id: 'w1', position: 1, name: 'Bench', last_done: '2026-09-28', warmup: [], cooldown: [], exercises: [
-        { name: 'Squat', warmup_sets: 2, working_sets: 3, target_reps: 2, amrap: false, alternatives: [] },
+        { ...named('Squat'), warmup_sets: 2, working_sets: 3, target_reps: 2, amrap: false, alternatives: [] },
       ] },
       { id: 'w2', position: 2, name: null, last_done: null, warmup: [], cooldown: [], exercises: [] },
     ],
     ...patch,
   }
 }
+
+const ref = (name: string) => ({ library_exercise_id: named(name).library_exercise_id, custom_exercise_id: null })
 
 describe('workout display', () => {
   it('names a workout by number and optional name', () => {
@@ -32,9 +34,9 @@ describe('workout display', () => {
   })
 
   it('summarises a plan', () => {
-    expect(workingText({ name: 'Squat', warmup_sets: 2, working_sets: 3, target_reps: 2, amrap: false, alternatives: [] })).toBe('3 × 2')
-    expect(workingText({ name: 'Chinups', warmup_sets: 0, working_sets: 1, target_reps: null, amrap: true, alternatives: [] })).toBe('1 × max')
-    expect(workingText({ name: 'Row', warmup_sets: 0, working_sets: 3, target_reps: null, amrap: false, alternatives: [] })).toBe('3 sets')
+    expect(workingText({ ...named('Squat'), warmup_sets: 2, working_sets: 3, target_reps: 2, amrap: false, alternatives: [] })).toBe('3 × 2')
+    expect(workingText({ ...named('Chinups'), warmup_sets: 0, working_sets: 1, target_reps: null, amrap: true, alternatives: [] })).toBe('1 × max')
+    expect(workingText({ ...named('Row'), warmup_sets: 0, working_sets: 3, target_reps: null, amrap: false, alternatives: [] })).toBe('3 sets')
   })
 })
 
@@ -61,7 +63,7 @@ describe('Programs', () => {
   it('copies a template into your programs', async () => {
     const template = {
       id: '5x5', name: '5×5 strength', days: '3 days a week',
-      workouts: [{ name: 'A', exercises: [{ name: 'Squat', warmup_sets: 2, working_sets: 5, target_reps: 5, amrap: false, alternatives: [] }] }],
+      workouts: [{ name: 'A', exercises: [{ ...named('Squat'), warmup_sets: 2, working_sets: 5, target_reps: 5, amrap: false, alternatives: [] }] }],
     }
     const calls = fakeApi({
       'GET /templates': [template],
@@ -105,8 +107,11 @@ describe('Programs', () => {
 
   it('adds alternatives that take turns', async () => {
     const after = program()
-    after.workouts[1].exercises = [{ name: 'Shoulder Press', warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: ['Bench press'] }]
-    const calls = fakeApi({ 'GET /programs/p1': program(), 'PUT /workouts/w2/exercises': after, 'GET /programs': [after] })
+    after.workouts[1].exercises = [{ ...named('Shoulder Press'), warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [named('Bench press')] }]
+    const calls = fakeApi({
+      'GET /programs/p1': program(), 'PUT /workouts/w2/exercises': after, 'GET /programs': [after],
+      'GET /exercises': { library: [{ id: 'id-shoulder-press', name: 'Shoulder Press', other_names: [] }, { id: 'id-bench-press', name: 'Bench press', other_names: [] }], mine: [] },
+    })
     renderApp('/programs/p1/workouts/w2')
     // An empty workout offers to add exercises, which starts editing.
     expect(await screen.findByText('No exercises yet')).toBeInTheDocument()
@@ -114,7 +119,7 @@ describe('Programs', () => {
     expect(screen.queryByRole('button', { name: 'Add Exercises' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '+ Exercise' }))
     const sheet = await screen.findByRole('dialog', { name: 'Add Exercise' })
-    await userEvent.type(within(sheet).getByLabelText('Exercise'), 'Shoulder Press')
+    await userEvent.type(within(sheet).getByLabelText('Exercise'), 'Shoulder Press{Enter}')
     await userEvent.type(within(sheet).getByLabelText('Alternative exercise'), 'Bench press{Enter}')
     await userEvent.type(within(sheet).getByLabelText('Alternative exercise'), 'shoulder press{Enter}')
     expect(within(sheet).getAllByText('Bench press')).toHaveLength(1)
@@ -122,16 +127,18 @@ describe('Programs', () => {
     expect(calls.some((c) => c.key === 'PUT /workouts/w2/exercises')).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => expect(calls.some((c) => c.key === 'PUT /workouts/w2/exercises')).toBe(true))
-    const sent = calls.find((c) => c.key === 'PUT /workouts/w2/exercises')!.body as { exercises: { alternatives: string[] }[] }
-    expect(sent.exercises[0].alternatives).toEqual(['Bench press'])
+    const sent = calls.find((c) => c.key === 'PUT /workouts/w2/exercises')!.body as { exercises: Record<string, unknown>[] }
+    // Ids only: a save never sends a name.
+    expect(sent.exercises[0]).toMatchObject({ library_exercise_id: 'id-shoulder-press', alternatives: [ref('Bench press')] })
+    expect(sent.exercises[0]).not.toHaveProperty('name')
     expect(await screen.findByText('or Bench press')).toBeInTheDocument()
   })
 
   it('asks before deleting an exercise from a workout', async () => {
     const before = program()
     before.workouts[1].exercises = [
-      { name: 'Squat', warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] },
-      { name: 'Bench press', warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] },
+      { ...named('Squat'), warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] },
+      { ...named('Bench press'), warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] },
     ]
     const calls = fakeApi({ 'GET /programs/p1': before, 'PUT /workouts/w2/exercises': before, 'GET /programs': [before] })
     renderApp('/programs/p1/workouts/w2')
@@ -143,7 +150,7 @@ describe('Programs', () => {
     expect(calls.some((c) => c.key === 'PUT /workouts/w2/exercises')).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => expect(calls.find((c) => c.key === 'PUT /workouts/w2/exercises')?.body).toEqual({
-      exercises: [{ name: 'Squat', warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] }],
+      exercises: [{ ...ref('Squat'), warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] }],
     }))
   })
 
@@ -200,6 +207,34 @@ describe('Programs', () => {
     expect(calls.filter((c) => !c.key.startsWith('GET'))).toEqual([])
   })
 
+  it('keeps an unsaved edit when the screen is left by the back button', async () => {
+    fakeApi({ 'GET /programs/p1': program(), 'GET /programs': [program()] })
+    const location = renderApp('/programs/p1/workouts/w2')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await userEvent.clear(screen.getByLabelText('Workout name'))
+    await userEvent.type(screen.getByLabelText('Workout name'), 'Light')
+
+    act(() => location.navigate('/programs/p1'))
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    act(() => location.navigate('/programs/p1/workouts/w2'))
+    expect(await screen.findByLabelText('Workout name')).toHaveValue('Light')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard Changes' }))
+    act(() => location.navigate('/programs/p1'))
+    act(() => location.navigate('/programs/p1/workouts/w2'))
+    expect(await screen.findByRole('heading', { name: 'Workout 2' })).toBeInTheDocument()
+  })
+
+  it('does not stay in edit mode after leaving with nothing changed', async () => {
+    fakeApi({ 'GET /programs/p1': program(), 'GET /programs': [program()] })
+    const location = renderApp('/programs/p1/workouts/w2')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    act(() => location.navigate('/programs/p1'))
+    act(() => location.navigate('/programs/p1/workouts/w2'))
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
+  })
+
   it('reorders and renames a program only on Save', async () => {
     const calls = fakeApi({
       'GET /programs/p1': program(), 'GET /programs': [program()],
@@ -238,13 +273,24 @@ describe('Programs', () => {
     await waitFor(() => expect(calls.some((c) => c.key === 'POST /programs/p1/follow')).toBe(true))
   })
 
+  it('typed text is no exercise until one is picked from the list', async () => {
+    fakeApi({ 'GET /programs/p1': program(), 'GET /exercises': { library: [{ id: 'id-deadlift', name: 'Deadlift', other_names: [] }], mine: [] } })
+    renderApp('/programs/p1/workouts/w1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await userEvent.click(screen.getByText('Squat'))
+    const sheet = await screen.findByRole('dialog', { name: 'Edit exercise' })
+    await userEvent.type(within(sheet).getByLabelText('Exercise'), 'x')
+    expect(within(sheet).getByRole('button', { name: 'Done' })).toBeDisabled()
+  })
+
   it('adds an exercise to a workout plan', async () => {
     const after = program()
-    after.workouts[1].exercises = [{ name: 'Deadlift', warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] }]
+    after.workouts[1].exercises = [{ ...named('Deadlift'), warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] }]
     const calls = fakeApi({
       'GET /programs/p1': program(),
       'PUT /workouts/w2/exercises': after,
       'GET /programs': [after],
+      'GET /exercises': { library: [{ id: 'id-deadlift', name: 'Deadlift', other_names: [] }], mine: [] },
     })
     renderApp('/programs/p1/workouts/w2')
     // An empty workout offers to add exercises, which starts editing.
@@ -254,6 +300,7 @@ describe('Programs', () => {
     await userEvent.click(screen.getByRole('button', { name: '+ Exercise' }))
     const sheet = await screen.findByRole('dialog', { name: 'Add Exercise' })
     await userEvent.type(within(sheet).getByLabelText('Exercise'), 'Deadlift')
+    await userEvent.click(await within(sheet).findByRole('button', { name: 'Deadlift' }))
     // Reps start empty (as many as you can); typing a number sets a target.
     expect(within(sheet).getByLabelText('Target Reps')).toHaveValue('')
     await userEvent.type(within(sheet).getByLabelText('Target Reps'), '5')
@@ -262,7 +309,7 @@ describe('Programs', () => {
 
     await waitFor(() => expect(screen.getByText('3 × 5')).toBeInTheDocument())
     expect(calls.find((c) => c.key === 'PUT /workouts/w2/exercises')?.body).toEqual({
-      exercises: [{ name: 'Deadlift', warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] }],
+      exercises: [{ ...ref('Deadlift'), warmup_sets: 0, working_sets: 3, target_reps: 5, amrap: false, alternatives: [] }],
     })
   })
 })

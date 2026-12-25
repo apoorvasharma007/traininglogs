@@ -2,11 +2,13 @@ import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react'
 import { Route, Switch, useLocation } from 'wouter'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loading } from '@/components/QueryStatus'
+import ScreenError from '@/components/ScreenError'
 import TabBar from '@/components/TabBar'
-import { useIsEditing } from '@/lib/editing'
+import { forgetDrafts, useIsEditing } from '@/lib/editing'
 import { useSignedIn } from '@/lib/auth'
 import { flush, startOutbox } from '@/lib/store'
 import { api } from '@/lib/api'
+import { exercisesQuery } from '@/lib/exercises'
 import type { AiUsage, LiftsOut, SessionSummary } from '@/lib/types'
 import SignIn from '@/screens/SignIn'
 import Train from '@/screens/Train'
@@ -31,8 +33,13 @@ const Lift = lazy(() => import('@/screens/Lift'))
 const SessionView = lazy(() => import('@/screens/SessionView'))
 const LogFromNotes = lazy(() => import('@/screens/LogFromNotes'))
 const Review = lazy(() => import('@/screens/review/Review'))
-const Session = lazy(() => import('@/screens/session/Session'))
-const Done = lazy(() => import('@/screens/session/Done'))
+// Fetched ahead too: a workout is logged and finished where there may be no signal.
+const workoutScreens = {
+  session: () => import('@/screens/session/Session'),
+  done: () => import('@/screens/session/Done'),
+}
+const Session = lazy(workoutScreens.session)
+const Done = lazy(workoutScreens.done)
 
 export default function App() {
   const [location] = useLocation()
@@ -45,7 +52,7 @@ export default function App() {
   useEffect(() => startOutbox(), [])
 
   useEffect(() => {
-    const id = setTimeout(() => Object.values(tabs).forEach((load) => load()), 1500)
+    const id = setTimeout(() => Object.values({ ...tabs, ...workoutScreens }).forEach((load) => load().catch(() => undefined)), 1500)
     return () => clearTimeout(id)
   }, [])
 
@@ -57,6 +64,7 @@ export default function App() {
   useEffect(() => {
     if (!email) {
       queryClient.clear()
+      forgetDrafts()
       return
     }
     queryClient.invalidateQueries()
@@ -64,6 +72,7 @@ export default function App() {
     // History, Progress and Settings' data is fetched in the background once the first screen is
     // up, so opening those tabs shows it at once instead of waiting on the server.
     const id = setTimeout(() => {
+      queryClient.prefetchQuery(exercisesQuery)
       queryClient.prefetchQuery({ queryKey: ['sessions'], queryFn: () => api<SessionSummary[]>('/sessions?limit=500') })
       queryClient.prefetchQuery({ queryKey: ['lifts'], queryFn: () => api<LiftsOut>('/progress/lifts') })
       queryClient.prefetchQuery({ queryKey: ['ai-usage'], queryFn: () => api<AiUsage>('/me/ai-usage') })
@@ -82,6 +91,7 @@ export default function App() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <main className="flex-1 px-4 pt-[env(safe-area-inset-top)] pb-28">
+        <ScreenError key={location}>
         <Suspense fallback={<Loading />}>
           <div key={location} className="screen-in" style={{ '--screen-from': `${enter}px` } as CSSProperties}>
           <Switch>
@@ -90,9 +100,11 @@ export default function App() {
             <Route path="/programs/:id" component={Program} />
             <Route path="/programs/:id/workouts/:wid" component={WorkoutPlan} />
             <Route path="/progress" component={Progress} />
-            <Route path="/progress/:name" component={Lift} />
+            <Route path="/progress/:kind/:id" component={Lift} />
             <Route path="/history" component={History} />
             <Route path="/history/:id" component={SessionView} />
+            {/* The same lift screen, opened from a session, so back returns there. */}
+            <Route path="/history/:session/progress/:kind/:id" component={Lift} />
             <Route path="/settings" component={Settings} />
             <Route path="/log" component={LogFromNotes} />
             <Route path="/review/:id" component={Review} />
@@ -102,6 +114,7 @@ export default function App() {
           </Switch>
           </div>
         </Suspense>
+        </ScreenError>
       </main>
       {showTabs && <TabBar />}
     </div>

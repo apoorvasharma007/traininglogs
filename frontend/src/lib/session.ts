@@ -1,9 +1,11 @@
 // The session in progress: how it starts, how it changes, and what is sent at Finish.
 // Plain functions on plain data, so the screen stays thin and all of this is testable.
+import { namedExercise, NO_EXERCISE, refKey, refOf } from '@/lib/exercises'
 import { kg, sessionName } from '@/lib/format'
+import type { Measure } from '@/lib/lists'
 import type { SetDraft, SetKind } from '@/lib/review'
 import { amountText, parseAmount } from '@/lib/movements'
-import type { Movement, PlanExercise, SessionDetail, Workout } from '@/lib/types'
+import type { ExerciseRef, Movement, NamedExercise, PlanExercise, SessionDetail, Workout } from '@/lib/types'
 
 export type LiveSet = {
   key: string
@@ -21,12 +23,13 @@ export type LiveSet = {
   filledFrom?: string
   last: string | null // "120 × 2", what this set was last time
   planned?: boolean // one of the sets the workout's plan asked for, not one added today
+  // Grey numbers copied from the session being repeated, until newer ones arrive.
+  stale?: boolean
 }
 
-export type LiveExercise = {
+export type LiveExercise = NamedExercise & {
   key: string
-  name: string
-  choices: string[] // the plan line's exercise and its alternatives, suggested when renaming
+  choices: NamedExercise[] // the plan line's exercise and its alternatives, suggested when renaming
   naming: boolean // a new exercise whose name is still being typed
   note: string // today's note
   noteOpen: boolean
@@ -60,12 +63,13 @@ export type LiveSession = {
   // The "warm up first" prompt: dismissed or done for this session, and when its timer started.
   warmupNudge?: 'skipped' | 'done'
   cardioStartedAt?: string
-  // Last time for each exercise and alternative in the plan, so switching refills from it.
+  // Last time for each exercise asked about, so switching refills from it.
   lasts?: LastExercise[]
+  askedLasts?: string[] // refKeys already answered, including exercises never logged
 }
 
 export type LastSet = { weight_kg: number | null; reps: number | null; rpe?: number | null; notes: string | null }
-export type LastExercise = { name: string; date: string; notes: string | null; warmup_sets: LastSet[]; sets: LastSet[] }
+export type LastExercise = NamedExercise & { date: string; notes: string | null; warmup_sets: LastSet[]; sets: LastSet[] }
 
 export type SessionRequest = {
   client_id: string
@@ -76,12 +80,11 @@ export type SessionRequest = {
   duration_minutes: number
   program_workout_id: string | null
   is_deload: boolean
-  exercises: {
-    name: string
+  exercises: (ExerciseRef & {
     notes: string | null
     warmup_sets: { weight_kg: number; reps: number | null; notes: string | null }[]
     sets: { weight_kg: number | null; reps: number | null; rpe: number | null; notes: string | null }[]
-  }[]
+  })[]
   warmup: { name: string; reps: number | null; duration_seconds: number | null; notes: string | null }[]
   cooldown: { name: string; reps: number | null; duration_seconds: number | null; notes: string | null }[]
 }
@@ -101,29 +104,18 @@ function lastText(s: LastSet): string {
   return `${s.weight_kg ? kg(s.weight_kg) : 'BW'} × ${s.reps ?? '?'}`
 }
 
-const nameKey = (name: string) => name.trim().toLowerCase()
-
 function blankSet(kind: SetKind): LiveSet {
   return { key: newKey(), kind, weight: '', reps: '', rpe: null, note: '', done: false, ghost: false, last: null }
 }
 
-/** Sets for one planned exercise: the plan's counts, filled from last time where it has a set. */
-function plannedSets(plan: PlanExercise, last: LastExercise | undefined): LiveSet[] {
-  const make = (kind: SetKind, count: number, from: LastSet[]): LiveSet[] =>
-    Array.from({ length: count }, (_, i) => {
-      // Extra planned sets repeat last time's final set: the usual "same again".
-      const source = from[i] ?? from[from.length - 1]
-      const reps = source?.reps ?? (kind === 'working' && !plan.amrap ? plan.target_reps : null)
-      return {
-        ...blankSet(kind),
-        weight: source?.weight_kg != null ? String(source.weight_kg) : '',
-        reps: reps != null ? String(reps) : '',
-        ghost: source != null || reps != null,
-        last: from[i] ? lastText(from[i]) : null,
-        planned: true,
-      }
+/** Sets for one planned exercise: the plan's counts and target reps. */
+function plannedSets(plan: PlanExercise): LiveSet[] {
+  const make = (kind: SetKind, count: number): LiveSet[] =>
+    Array.from({ length: count }, () => {
+      const reps = kind === 'working' && !plan.amrap && plan.target_reps != null ? String(plan.target_reps) : ''
+      return { ...blankSet(kind), reps, ghost: reps !== '', planned: true }
     })
-  return [...make('warmup', plan.warmup_sets, last?.warmup_sets ?? []), ...make('working', plan.working_sets, last?.sets ?? [])]
+  return [...make('warmup', plan.warmup_sets), ...make('working', plan.working_sets)]
 }
 
 export function startFromWorkout(
@@ -134,8 +126,7 @@ export function startFromWorkout(
   now: Date,
   isDeload = false,
 ): LiveSession {
-  const byName = new Map(lasts.map((l) => [nameKey(l.name), l]))
-  return {
+  const session: LiveSession = {
     clientId: newKey(),
     startedAt: now.toISOString(),
     date: localDate(now),
@@ -143,24 +134,21 @@ export function startFromWorkout(
     workoutId: workout.id,
     title,
     isDeload,
-    lasts,
     warmup: (workout.warmup ?? []).map((m, i) => ({ ...toLive(m), planIndex: i })),
     cooldown: (workout.cooldown ?? []).map((m, i) => ({ ...toLive(m), planIndex: i })),
-    exercises: workout.exercises.map((plan, planIndex) => {
-      const last = byName.get(nameKey(plan.name))
-      return {
-        key: newKey(),
-        name: plan.name,
-        choices: [plan.name, ...plan.alternatives],
-        naming: false,
-        note: '',
-        noteOpen: false,
-        lastNote: last?.notes ?? null,
-        sets: plannedSets(plan, last),
-        planIndex,
-      }
-    }),
+    exercises: workout.exercises.map((plan, planIndex) => ({
+      key: newKey(),
+      ...namedExercise(plan),
+      choices: [plan, ...plan.alternatives].map(namedExercise),
+      naming: false,
+      note: '',
+      noteOpen: false,
+      lastNote: null,
+      sets: plannedSets(plan),
+      planIndex,
+    })),
   }
+  return addLasts(session, lasts.map(refKey), lasts)
 }
 
 /** A session to do again: its exercises and set counts, its values in grey as "last time". */
@@ -170,6 +158,7 @@ export function startFromPast(past: SessionDetail, now: Date): LiveSession {
     weight: weight != null ? String(weight) : '',
     reps: reps != null ? String(reps) : '',
     ghost: true,
+    stale: true,
     last,
   })
   return {
@@ -177,8 +166,8 @@ export function startFromPast(past: SessionDetail, now: Date): LiveSession {
     title: sessionName(past),
     exercises: past.exercises.map((ex) => ({
       key: newKey(),
-      name: ex.name,
-      choices: [ex.name],
+      ...namedExercise(ex),
+      choices: [namedExercise(ex)],
       naming: false,
       note: '',
       noteOpen: false,
@@ -236,6 +225,10 @@ export function toggleDone(s: LiveSession, setKey: string): LiveSession {
 /** A value typed into a set's weight or reps box. The set stops being last time's suggestion:
  * the other value stays, now as the person's own. */
 export function setValue(s: LiveSession, setKey: string, field: 'weight' | 'reps', value: string): LiveSession {
+  // A keystroke that would make a number the server can't store isn't taken. One "." or "-" may
+  // end a number, so that typing on ("5.5", "8-10") can't run the digits into a bigger one.
+  const storable = field === 'reps' ? /^(\d{0,4}|\d{1,4}[.-])$/ : /^(\d{0,4}(\.\d*)?|\d{1,4}(\.\d*)?-)$/
+  if (!storable.test(value)) return s
   return {
     ...s,
     exercises: s.exercises.map((e) => {
@@ -275,11 +268,8 @@ export function saveSet(s: LiveSession, setKey: string, draft: SetDraft): LiveSe
       if (!e.sets.some((x) => x.key === setKey)) return e
       const sets = e.sets.map((x) =>
         x.key === setKey
-          ? {
-              ...x, kind: draft.kind, weight: draft.weight, reps: draft.reps, rpe: draft.kind === 'working' ? draft.rpe : null, note: draft.note,
-              // Weight and reps are typed on the row; the drawer leaves last time's suggestion as it is.
-              ghost: x.ghost && draft.weight === x.weight && draft.reps === x.reps,
-            }
+          // Weight and reps are typed on the row: the sheet's copy of them may be behind.
+          ? { ...x, kind: draft.kind, rpe: draft.kind === 'working' ? draft.rpe : null, note: draft.note }
           : x,
       )
       return { ...e, sets: [...sets.filter((x) => x.kind === 'warmup'), ...sets.filter((x) => x.kind === 'working')] }
@@ -356,34 +346,71 @@ export function setEffort(s: LiveSession, setKey: string, rpe: number): LiveSess
 
 export function addExercise(s: LiveSession): { session: LiveSession; exKey: string } {
   const ex: LiveExercise = {
-    key: newKey(), name: '', choices: [], naming: true, note: '', noteOpen: false, lastNote: null, sets: [blankSet('working')],
+    key: newKey(), name: '', ...NO_EXERCISE, choices: [], naming: true, note: '', noteOpen: false, lastNote: null, sets: [blankSet('working')],
   }
   return { session: { ...s, exercises: [...s.exercises, ex] }, exKey: ex.key }
 }
 
-/**
- * Switches an exercise to one of its alternatives. Sets still showing last time's values are
- * refilled from the new exercise's last time; sets already ticked or typed into are kept.
- */
-export function switchExercise(s: LiveSession, exKey: string, name: string): LiveSession {
-  const last = s.lasts?.find((l) => nameKey(l.name) === nameKey(name))
-  return mapExercise(s, exKey, (e) => {
-    const counter = { warmup: 0, working: 0 }
-    const sets = e.sets.map((x) => {
-      const i = counter[x.kind]++
-      const from = (x.kind === 'warmup' ? last?.warmup_sets : last?.sets) ?? []
-      const source = from[i] ?? from[from.length - 1]
-      const lastLabel = from[i] ? lastText(from[i]) : null
-      if (x.done || !x.ghost || x.own) return { ...x, last: lastLabel }
-      return {
-        ...x,
-        weight: source?.weight_kg != null ? String(source.weight_kg) : '',
-        reps: source?.reps != null ? String(source.reps) : x.reps,
-        last: lastLabel,
-      }
-    })
-    return { ...e, name, lastNote: last?.notes ?? null, sets }
+/** A set the person hasn't ticked or typed into: grey numbers, or nothing at all. */
+const untouched = (x: LiveSet) => !x.done && !x.own && (x.ghost || (!x.weight && !x.reps))
+
+/** Each set is told what it was last time; the ones `takes` accepts get its numbers in grey. */
+function fillFrom(e: LiveExercise, last: LastExercise | undefined, takes: (x: LiveSet, source?: LastSet) => boolean): LiveExercise {
+  const counter = { warmup: 0, working: 0 }
+  const sets = e.sets.map((x) => {
+    const i = counter[x.kind]++
+    const from = (x.kind === 'warmup' ? last?.warmup_sets : last?.sets) ?? []
+    // Extra sets repeat last time's final set: the usual "same again".
+    const source = from[i] ?? from[from.length - 1]
+    const lastLabel = from[i] ? lastText(from[i]) : null
+    if (!takes(x, source)) return { ...x, last: lastLabel }
+    const weight = source?.weight_kg != null ? String(source.weight_kg) : ''
+    const reps = source?.reps != null ? String(source.reps) : x.reps
+    return { ...x, weight, reps, ghost: Boolean(weight || reps), filledFrom: undefined, stale: undefined, last: lastLabel }
   })
+  return { ...e, lastNote: last?.notes ?? null, sets }
+}
+
+/** Changes which exercise this is (an alternative, or a new name). Untouched sets drop the old
+ * exercise's numbers for the new one's last time; ticked or typed sets are kept. */
+export function switchExercise(s: LiveSession, exKey: string, to: NamedExercise): LiveSession {
+  const last = s.lasts?.find((l) => refKey(l) === refKey(to))
+  return mapExercise(s, exKey, (e) => fillFrom({ ...e, ...to }, last, untouched))
+}
+
+/** Exercises in the session, alternatives included, not yet asked about last time. */
+export function lastsToAsk(s: LiveSession): ExerciseRef[] {
+  const seen = new Set(s.askedLasts)
+  return s.exercises.flatMap((e) => [e, ...e.choices]).flatMap((x) => {
+    const key = refKey(x)
+    if (!key || seen.has(key)) return []
+    seen.add(key)
+    return [refOf(x)]
+  })
+}
+
+/** The answer about last time: kept, and filled into the sets still waiting for it. */
+export function addLasts(s: LiveSession, asked: string[], found: LastExercise[]): LiveSession {
+  // A weight already there (typed above, or a warm-up ramp's) stays. A repeated session's gives way,
+  // but only to a newer number.
+  const waiting = (x: LiveSet, source?: LastSet) => untouched(x) && !x.filledFrom && (!x.weight || Boolean(x.stale && source))
+  return {
+    ...s,
+    lasts: [...(s.lasts ?? []), ...found],
+    askedLasts: [...(s.askedLasts ?? []), ...asked],
+    exercises: s.exercises.map((e) => {
+      const last = found.find((l) => refKey(l) === refKey(e))
+      return last ? fillFrom(e, last, waiting) : e
+    }),
+  }
+}
+
+/** The box a set still needs before it can be ticked, going by what its exercise measures.
+ * Warm-ups are often done without counting reps. */
+export function missingBox(set: LiveSet, measures: Measure[]): 'weight' | 'reps' | null {
+  if (!set.weight && measures.includes('weight')) return 'weight'
+  if (!set.reps && set.kind === 'working' && measures.includes('reps')) return 'reps'
+  return null
 }
 
 /** Replaces an exercise's warmup sets with a ramp's, shown as suggestions until typed over or ticked. */
@@ -477,8 +504,11 @@ export function newMovement(): LiveMovement {
 
 // ---- Finish ----
 
+/** A new exercise with no name picked yet. It shows no sets: they couldn't be saved. */
+export const unpicked = (e: LiveExercise) => e.naming && !refKey(e)
+
 export function counts(s: LiveSession): { done: number; total: number } {
-  const sets = s.exercises.flatMap((e) => e.sets)
+  const sets = s.exercises.filter((e) => !unpicked(e)).flatMap((e) => e.sets)
   return { done: sets.filter((x) => x.done).length, total: sets.length }
 }
 
@@ -507,7 +537,7 @@ export function toRequest(s: LiveSession, finishedAt: Date): SessionRequest {
       .map((e) => {
         const done = e.sets.filter((x) => x.done)
         return {
-          name: e.name.trim(),
+          ...refOf(e),
           notes: e.note.trim() || null,
           warmup_sets: done
             .filter((x) => x.kind === 'warmup')
@@ -517,7 +547,7 @@ export function toRequest(s: LiveSession, finishedAt: Date): SessionRequest {
             .map((x) => ({ weight_kg: num(x.weight), reps: num(x.reps), rpe: x.rpe, notes: x.note.trim() || null })),
         }
       })
-      .filter((e) => e.name && (e.warmup_sets.length || e.sets.length)),
+      .filter((e) => refKey(e) && (e.warmup_sets.length || e.sets.length)),
   }
 }
 

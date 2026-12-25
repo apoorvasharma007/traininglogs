@@ -9,6 +9,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Unreleased changes are in [`changelog.d/`](changelog.d/), one file each.
 
+## [6.0.0] - 2026-12-26
+
+### Added
+
+- The exercise library: 163 exercises with equipment, measures, compound or not, primary and secondary
+  muscles, joint actions and movement patterns, loaded by hand with `scripts/load_exercise_library.py`
+  (a dry run unless given `--apply`). The database refuses a muscle, joint action, movement pattern,
+  measure or equipment that isn't on the approved lists.
+- `free_exercise_db`: free-exercise-db's 876 exercises, kept as they are, from a copy of their
+  file at one commit; 110 library exercises link to one of theirs.
+- The exercise picker: typing an exercise's name searches the library and your own exercises,
+  closest match first and forgiving of typos. The keyboard's Enter picks the top match, never the
+  typed text, and the list fits above the keyboard. When nothing matches, "Custom" adds one.
+- Custom exercises pick their muscles on a body, front and back side by side: a tap on a group
+  whose muscles share a job (chest, calves) marks the whole group, other groups ask which muscle.
+  Picked muscles show as pills that come off with one tap. Secondary muscles, equipment, joint
+  movements and movement patterns are optional; compound or isolation is worked out from the joint
+  movements.
+- Tapping an exercise name in a past session opens its history.
+- The app opens with no signal, and shows the session you were logging.
+- `GET /exercises` sends the library and the person's own exercises. `POST /exercises` adds an
+  own exercise (a name and a primary muscle, or a link to a library exercise) and
+  `PUT /exercises/{user_exercise_id}` changes, renames, links or unlinks one. A name that is a
+  library exercise's name has to link to it; a clash with the library or your own names is 409.
+
+### Changed
+
+- Equipment is checked against one list for the library and people's own exercises.
+- Every exercise in a session, a workout or an alternative is now picked from the exercise list and
+  saved by its id. History, last time's sets, Progress and Key Lifts match by that id, so two
+  spellings of one exercise no longer count apart once both point at it.
+- The 32 starter exercises take their library names ("Barbell Back Squat" is now "Squat
+  (Barbell)") and keep their ids, so every link to them holds; each old name becomes an other
+  name.
+- A typed exercise name links to the library only when it is exactly a library exercise's name.
+  Other names are search words and never link.
+- A release no longer pushes a commit to `main` to stamp the version in `docs/design.html`,
+  which the `main` ruleset refused. The release PR sets that version, and a test checks it matches
+  `pyproject.toml`. Merging `main` back into `dev` after a release is no longer needed.
+- The schema is numbered schema change files in `src/traininglogs/db/migrations/`, starting with
+  `0001_baseline.sql` (the old `schema.sql`). Each runs once per database, in order, and the new
+  `schema_migrations` table records which have run. `scripts/migrate.py` shows what a database is
+  missing and, with `--apply`, runs it.
+
+### Fixed
+
+- A finished workout stays on the phone until the server has it, including one the server refuses,
+  and syncing no longer drops or delays sessions.
+- A new exercise shows its sets once you pick its name, so no set is logged without an exercise.
+- A slow Start Workout no longer replaces a session already being logged.
+- A server error while renewing the sign-in no longer signs you out.
+- A screen that can't load shows a message instead of a blank page.
+- Values the server would refuse can't be entered, a waiting workout is retried every minute and
+  when you return to the app, and a refusal is logged with the field that caused it.
+- Export includes each session's warm-up and cool-down.
+- Unsaved changes to a program or workout are still there when you come back after using the back button.
+- On iPhone, typing over a filled weight or reps replaces the number instead of adding to it.
+- Start Workout opens the session at once; last time's numbers fill in when they arrive.
+- An exercise you add, rename or repeat shows its own last time, not an empty box or the old
+  exercise's weights.
+- Ticking a set with no weight or reps puts the cursor in that box instead of saving it.
+- A request the server never answers now gives up after 30 seconds and says so.
+- The server's database connections are safe to share between requests running at the same time.
+  When all ten are in use, a request waits up to ten seconds for one to come free, then answers "The
+  server is busy" (503) instead of failing with an error (500).
+- Offline, you can still add an exercise: the list is downloaded when the app opens.
+- Start Workout and Save Session no longer wait indefinitely on a weak connection.
+
+### Removed
+
+- `exercises.movement` and `exercises.muscles`, replaced by the new columns; nothing read them.
+- A session exercise's `tags`, `modality`, `movement_pattern`, `target_muscle_groups` and
+  `rep_tempo`, from the database, the API and the AI corrections prompt. They were empty in every
+  row; the library's muscles and movement patterns replace them.
+- The "Wrote It Down Instead?" card on Train, while reading notes with AI is parked.
+
 ## [5.0.1] - 2026-10-22
 
 ### Changed
@@ -1453,7 +1529,8 @@ Initial tagged release. Seed entry — describes the system as it stands at v1.0
 - `rest_minutes` and `actual_rest_minutes` must be between 0 and 15.
 - Required string fields reject empty or whitespace-only values.
 
-[Unreleased]: https://github.com/apoorvasharma007/traininglogs/compare/v5.0.1...HEAD
+[Unreleased]: https://github.com/apoorvasharma007/traininglogs/compare/v6.0.0...HEAD
+[6.0.0]: https://github.com/apoorvasharma007/traininglogs/compare/v5.0.1...v6.0.0
 [5.0.1]: https://github.com/apoorvasharma007/traininglogs/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/apoorvasharma007/traininglogs/compare/v4.1.0...v5.0.0
 [4.1.0]: https://github.com/apoorvasharma007/traininglogs/compare/v4.0.0...v4.1.0

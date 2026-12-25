@@ -35,8 +35,8 @@ describe('format', () => {
 
 describe('lifts', () => {
   it('shows kg or reps by measure', () => {
-    expect(liftValue({ measure: 'estimated_max' }, 133.33)).toBe('133.3 kg')
-    expect(liftValue({ measure: 'bodyweight_reps' }, 19)).toBe('19 reps')
+    expect(liftValue({ metric: 'estimated_max' }, 133.33)).toBe('133.3 kg')
+    expect(liftValue({ metric: 'bodyweight_reps' }, 19)).toBe('19 reps')
   })
 
   it('writes the set behind a value', () => {

@@ -1,5 +1,6 @@
 import json
 import os
+from uuid import UUID
 
 import pytest
 
@@ -25,7 +26,7 @@ from traininglogs.models.models import (
     WorkingSet,
 )
 
-from signed_in import USER_A, clean_test_data
+from signed_in import USER_A, clean_test_data, exercise_ref
 
 TEST_DB_URL = os.environ.get(
     "TEST_DATABASE_URL",
@@ -34,7 +35,10 @@ TEST_DB_URL = os.environ.get(
 
 def _save(conn, session: TrainingSession) -> str | None:
     """Saves the session for user A, as the app does: its input, then the session. Its
-    session_id is the dedup key."""
+    session_id is the dedup key. Each exercise is named by exercise_ref."""
+    session = session.model_copy(update={"exercises": [
+        e.model_copy(update={k: UUID(v) for k, v in exercise_ref(conn, e.name).items()}) for e in session.exercises
+    ]})
     return insert_session(conn, USER_A, session, insert_input(conn, USER_A, session.session_id, kind="manual"))
 
 
@@ -60,9 +64,6 @@ def make_session(session_id: str = "test-session-v3-001") -> TrainingSession:
             Exercise(
                 number=1,
                 name="Lat Pulldown",
-                tags=["compound", "pull"],
-                modality="strength",
-                movement_pattern=["vertical_pull"],
                 notes="felt strong",
                 warmup_notes="Pyramid",
                 form_cues=["lean back 15 degrees", "squeeze lats"],
@@ -160,7 +161,6 @@ def make_session_with_activity(session_id: str = "test-session-activity-001") ->
             Exercise(
                 number=1,
                 name="Incline Walk",
-                modality="cardio",
                 current_goal=Goal(distance_meters=1000.0, target_duration_seconds=600),
                 sets=[
                     WorkingSet(
@@ -277,13 +277,13 @@ def test_insert_session_row_counts(conn):
         assert cur.fetchone()[0] == 3
 
         cur.execute(
-            "SELECT COUNT(*) FROM workout_session_sets WHERE kind = 'working' AND exercise_id IN "
+            "SELECT COUNT(*) FROM workout_session_sets WHERE kind = 'working' AND session_exercise_id IN "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001'))"
         )
         assert cur.fetchone()[0] == 5
 
         cur.execute(
-            "SELECT COUNT(*) FROM workout_session_sets WHERE kind = 'warmup' AND exercise_id IN "
+            "SELECT COUNT(*) FROM workout_session_sets WHERE kind = 'warmup' AND session_exercise_id IN "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001'))"
         )
         assert cur.fetchone()[0] == 1
@@ -342,8 +342,7 @@ def test_insert_exercise_with_goal(conn):
     with conn.cursor() as cur:
         cur.execute(
             "SELECT goal_weight_kg, goal_sets, goal_rep_min, goal_rep_max, "
-            "goal_rest_min, goal_rest_seconds, tags, modality, movement_pattern, "
-            "form_cues "
+            "goal_rest_min, goal_rest_seconds, form_cues "
             "FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001') AND position = 1"
         )
         row = cur.fetchone()
@@ -354,10 +353,7 @@ def test_insert_exercise_with_goal(conn):
     assert row[3] == 12
     assert row[4] == 2       # rest.minutes
     assert row[5] is None    # rest.seconds
-    assert sorted(row[6]) == ["compound", "pull"]
-    assert row[7] == "strength"
-    assert row[8] == ["vertical_pull"]
-    assert row[9] == ["lean back 15 degrees", "squeeze lats"]
+    assert row[6] == ["lean back 15 degrees", "squeeze lats"]
 
 
 def test_insert_exercise_without_goal(conn):
@@ -365,7 +361,7 @@ def test_insert_exercise_without_goal(conn):
 
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT goal_weight_kg, goal_sets, goal_rep_min, tags, modality "
+            "SELECT goal_weight_kg, goal_sets, goal_rep_min "
             "FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001') AND position = 3"
         )
         row = cur.fetchone()
@@ -373,8 +369,6 @@ def test_insert_exercise_without_goal(conn):
     assert row[0] is None
     assert row[1] is None
     assert row[2] is None
-    assert row[3] is None   # no tags
-    assert row[4] is None   # no modality
 
 
 def test_insert_exercise_activity_goal(conn):
@@ -382,14 +376,13 @@ def test_insert_exercise_activity_goal(conn):
 
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT modality, goal_distance_meters, goal_target_duration_sec "
+            "SELECT goal_distance_meters, goal_target_duration_sec "
             "FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-activity-001') AND position = 1"
         )
         row = cur.fetchone()
 
-    assert row[0] == "cardio"
-    assert float(row[1]) == 1000.0
-    assert row[2] == 600
+    assert float(row[0]) == 1000.0
+    assert row[1] == 600
 
 
 def test_insert_working_set_partial_reps(conn):
@@ -397,7 +390,7 @@ def test_insert_working_set_partial_reps(conn):
 
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT reps_full, reps_partial FROM workout_session_sets WHERE kind = 'working' AND exercise_id = "
+            "SELECT reps_full, reps_partial FROM workout_session_sets WHERE kind = 'working' AND session_exercise_id = "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001') AND position = 1) "
             "AND position = 2"
         )
@@ -413,7 +406,7 @@ def test_insert_working_set_activity_fields(conn):
     with conn.cursor() as cur:
         cur.execute(
             "SELECT duration_seconds, distance_meters, heart_rate_bpm, rest_seconds "
-            "FROM workout_session_sets WHERE kind = 'working' AND exercise_id = "
+            "FROM workout_session_sets WHERE kind = 'working' AND session_exercise_id = "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-activity-001') AND position = 1)"
         )
         row = cur.fetchone()
@@ -430,7 +423,7 @@ def test_insert_working_set_unilateral_reps(conn):
     with conn.cursor() as cur:
         cur.execute(
             "SELECT left_reps_full, left_reps_partial, right_reps_full, right_reps_partial "
-            "FROM workout_session_sets WHERE kind = 'working' AND exercise_id = "
+            "FROM workout_session_sets WHERE kind = 'working' AND session_exercise_id = "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-uni-001') AND position = 1)"
         )
         row = cur.fetchone()
@@ -446,7 +439,7 @@ def test_insert_working_set_myo_reps_failure_technique(conn):
 
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT failure_technique FROM workout_session_sets WHERE kind = 'working' AND exercise_id = "
+            "SELECT failure_technique FROM workout_session_sets WHERE kind = 'working' AND session_exercise_id = "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001') AND position = 1) "
             "AND position = 2"
         )
@@ -461,7 +454,7 @@ def test_insert_working_set_llp_failure_technique(conn):
 
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT failure_technique FROM workout_session_sets WHERE kind = 'working' AND exercise_id = "
+            "SELECT failure_technique FROM workout_session_sets WHERE kind = 'working' AND session_exercise_id = "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001') AND position = 2) "
             "AND position = 2"
         )
@@ -476,7 +469,7 @@ def test_insert_working_set_null_rpe_and_rep_quality(conn):
 
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT rpe, rep_quality FROM workout_session_sets WHERE kind = 'working' AND exercise_id = "
+            "SELECT rpe, rep_quality FROM workout_session_sets WHERE kind = 'working' AND session_exercise_id = "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001') AND position = 3)"
         )
         row = cur.fetchone()
@@ -490,7 +483,7 @@ def test_insert_exercise_with_no_warmup_sets(conn):
 
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT COUNT(*) FROM workout_session_sets WHERE kind = 'warmup' AND exercise_id = "
+            "SELECT COUNT(*) FROM workout_session_sets WHERE kind = 'warmup' AND session_exercise_id = "
             "(SELECT id FROM workout_session_exercises WHERE session_id = (SELECT id FROM workout_sessions WHERE dedup_key = 'test-session-v3-001') AND position = 2)"
         )
         assert cur.fetchone()[0] == 0

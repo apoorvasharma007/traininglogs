@@ -10,9 +10,10 @@ import PageTitle from '@/components/PageTitle'
 import { api, download } from '@/lib/api'
 import { config, signOut, useSignedIn } from '@/lib/auth'
 import { useOutbox } from '@/lib/store'
-import type { AiUsage, LiftsOut } from '@/lib/types'
+import type { AiUsage, LiftsOut, ExerciseRef, NamedExercise } from '@/lib/types'
 import { BTN, SHEET_TITLE } from '@/lib/ui'
 import { cn } from '@/lib/utils'
+import { refKey, refOf, sameExercise } from '@/lib/exercises'
 import SectionCard from '@/components/SectionCard'
 import { MenuGroup, MenuItem } from '@/components/Menu'
 
@@ -26,7 +27,7 @@ export default function Settings() {
   const queryClient = useQueryClient()
   // Saving the list answers with Progress's lifts, so Progress is up to date at once.
   const saveKeyLifts = useMutation({
-    mutationFn: (names: string[]) => api<LiftsOut>('/me/key-lifts', { method: 'PUT', body: { names } }),
+    mutationFn: (lifts: ExerciseRef[]) => api<LiftsOut>('/me/key-lifts', { method: 'PUT', body: { lifts: lifts.map(refOf) } }),
     onSuccess: (lifts) => queryClient.setQueryData(['lifts'], lifts),
   })
   const [adding, setAdding] = useState(false)
@@ -44,9 +45,9 @@ export default function Settings() {
     setExporting(null)
   }
   // The key lift whose × was tapped: removed only after the confirm.
-  const [removing, setRemoving] = useState<string | null>(null)
-  const keyNames = (lifts.data?.key_lifts ?? []).map((l) => l.name)
-  const addable = (lifts.data?.other_lifts ?? []).map((l) => l.name)
+  const [removing, setRemoving] = useState<NamedExercise | null>(null)
+  const keyLifts = lifts.data?.key_lifts ?? []
+  const addable = lifts.data?.other_lifts ?? []
 
   return (
     <div className="flex flex-col gap-5">
@@ -74,13 +75,14 @@ export default function Settings() {
 
       <div className="flex flex-col gap-2.5">
         <SectionCard title="Key Lifts" aside="Shown first in Progress">
-          {keyNames.length > 0 && (
-            <DragList items={keyNames} keyOf={(n) => n} label={(n) => n} onReorder={(names) => saveKeyLifts.mutate(names)} bare>
-              {(name) => (
+          {keyLifts.length > 0 && (
+            <DragList items={keyLifts} keyOf={refKey} label={(l) => l.name} bare
+              onReorder={(keys) => saveKeyLifts.mutate(keys.flatMap((k) => keyLifts.find((l) => refKey(l) === k) ?? []))}>
+              {(lift) => (
                 <span className="flex min-h-13 items-center gap-1 pl-4">
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
-                  <button type="button" aria-label={`Remove ${name}`} disabled={saveKeyLifts.isPending}
-                    onClick={() => setRemoving(name)}
+                  <span className="min-w-0 flex-1 truncate">{lift.name}</span>
+                  <button type="button" aria-label={`Remove ${lift.name}`} disabled={saveKeyLifts.isPending}
+                    onClick={() => setRemoving(lift)}
                     className="flex size-11 items-center justify-center text-muted-foreground active:opacity-60">
                     <X size={18} aria-hidden />
                   </button>
@@ -90,7 +92,7 @@ export default function Settings() {
           )}
         </SectionCard>
         {saveKeyLifts.isError && <p role="alert" className="px-1 text-[15px] text-destructive">{errorText(saveKeyLifts.error)}</p>}
-        {addable.length > 0 && keyNames.length < 12 && (
+        {addable.length > 0 && keyLifts.length < 12 && (
           <button type="button" onClick={() => setAdding(true)}
             className={BTN.secondary}>
             + Add Lift
@@ -98,18 +100,18 @@ export default function Settings() {
         )}
       </div>
 
-      <ConfirmSheet open={removing != null} title={`Remove ${removing ?? 'Lift'}?`}
+      <ConfirmSheet open={removing != null} title={`Remove ${removing?.name ?? 'Lift'}?`}
         body="It leaves your Key Lifts. You can add it back any time."
         confirmLabel="Remove" busy={saveKeyLifts.isPending} busyLabel="Removing…"
         error={saveKeyLifts.isError ? errorText(saveKeyLifts.error) : undefined}
         onClose={() => setRemoving(null)}
-        onConfirm={() => saveKeyLifts.mutate(keyNames.filter((n) => n !== removing), { onSuccess: () => setRemoving(null) })} />
+        onConfirm={() => saveKeyLifts.mutate(keyLifts.filter((l) => !removing || !sameExercise(l, removing)), { onSuccess: () => setRemoving(null) })} />
 
       <Sheet open={adding} onClose={() => setAdding(false)} label="Add a Key Lift">
         <span className={SHEET_TITLE}>Add a Key Lift</span>
         <MenuGroup>
-          {addable.map((name) => (
-            <MenuItem key={name} label={name} onClick={() => { setAdding(false); saveKeyLifts.mutate([...keyNames, name]) }} />
+          {addable.map((lift) => (
+            <MenuItem key={refKey(lift)} label={lift.name} onClick={() => { setAdding(false); saveKeyLifts.mutate([...keyLifts, lift]) }} />
           ))}
         </MenuGroup>
       </Sheet>

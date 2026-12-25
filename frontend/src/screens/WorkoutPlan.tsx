@@ -6,23 +6,25 @@ import { Chevron, Collapse } from '@/components/Collapse'
 import CountStepper from '@/components/CountStepper'
 import DragList from '@/components/DragList'
 import DraftBar from '@/components/DraftBar'
+import ExercisePicker from '@/components/ExercisePicker'
 import BottomBar from '@/components/BottomBar'
 import HeaderName, { EditButton } from '@/components/HeaderName'
 import { LoadError, Loading } from '@/components/QueryStatus'
 import ScreenHeader from '@/components/ScreenHeader'
 import Sheet from '@/components/Sheet'
-import { useEditingFlag } from '@/lib/editing'
-import { choicesText, useProgram, useProgramChange, workoutName } from '@/lib/programs'
+import { useDraft, useEditingFlag } from '@/lib/editing'
+import { NO_EXERCISE, refKey, sameExercise } from '@/lib/exercises'
+import { choicesText, planBody, useProgram, useProgramChange, workoutName } from '@/lib/programs'
 import PlanSets from '@/components/PlanSets'
 import { startSession } from '@/lib/startSession'
 import { amountText, COOLDOWN_PRESETS, parseAmount, WARMUP_PRESETS } from '@/lib/movements'
-import type { Movement, PlanExercise, Workout } from '@/lib/types'
+import type { Movement, NamedExercise, PlanExercise, Workout } from '@/lib/types'
 import { errorText } from '@/lib/errors'
 import { BTN } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 import MovementPicker from '@/components/MovementPicker'
 
-const BLANK: PlanExercise = { name: '', warmup_sets: 0, working_sets: 3, target_reps: null, amrap: true, alternatives: [] }
+const BLANK: PlanExercise = { name: '', ...NO_EXERCISE, warmup_sets: 0, working_sets: 3, target_reps: null, amrap: true, alternatives: [] }
 
 /** One workout's plan: its name, and each exercise with its sets and target reps. */
 type Draft = { name: string; exercises: PlanExercise[]; warmup: Movement[]; cooldown: Movement[] }
@@ -32,7 +34,7 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
   const program = useProgram(params.id)
   const change = useProgramChange(params.id)
   const [, navigate] = useLocation()
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [draft, setDraft] = useDraft<Draft>(params.wid)
   const startEditing = (w: Workout) =>
     setDraft({ name: workoutName(w), exercises: w.exercises, warmup: w.warmup, cooldown: w.cooldown })
   // Which exercise is open in the drawer: its index, or "new".
@@ -58,7 +60,7 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
     setSaveError(null)
     try {
       if (nameChanged) await change.mutateAsync({ path: `/workouts/${w.id}`, method: 'PATCH', body: { name: nameOf(draft) } })
-      if (exercisesChanged) await change.mutateAsync({ path: `/workouts/${w.id}/exercises`, method: 'PUT', body: { exercises: draft.exercises } })
+      if (exercisesChanged) await change.mutateAsync({ path: `/workouts/${w.id}/exercises`, method: 'PUT', body: { exercises: planBody(draft.exercises) } })
       if (movementsChanged) {
         await change.mutateAsync({ path: `/workouts/${w.id}/movements`, method: 'PUT', body: { warmup: draft.warmup, cooldown: draft.cooldown } })
       }
@@ -116,7 +118,7 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
             </div>
           ) : draft ? (
             <DragList
-              items={draft.exercises.map((e, i) => ({ e, key: `${i}-${e.name}` }))}
+              items={draft.exercises.map((e, i) => ({ e, key: `${i}-${refKey(e)}` }))}
               keyOf={(x) => x.key}
               label={(x) => x.e.name}
               onReorder={(keys) => setDraft({ ...draft, exercises: keys.map((k) => draft.exercises[Number(k.split('-')[0])]) })}
@@ -156,7 +158,7 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
           )}
 
           {draft && (
-            <button type="button" onClick={() => setRemoving(true)} className={BTN.danger}>
+            <button type="button" onClick={() => { change.reset(); setRemoving(true) }} className={BTN.danger}>
               Delete Workout
             </button>
           )}
@@ -201,6 +203,7 @@ export default function WorkoutPlan({ params }: { params: { id: string; wid: str
       <ConfirmSheet open={removing} title={`Delete ${w ? workoutName(w) : 'workout'}?`}
         body="This removes the workout from your program. Sessions you've already logged stay in History."
         confirmLabel="Delete Workout" busy={change.isPending} busyLabel="Deleting…"
+        error={change.error ? errorText(change.error) : undefined}
         onClose={() => setRemoving(false)}
         onConfirm={() => change.mutate({ path: `/workouts/${params.wid}`, method: 'DELETE' }, { onSuccess: () => { setDraft(null); navigate(back) } })} />
     </div>
@@ -239,17 +242,18 @@ function ExerciseForm(props: {
     <>
       <form className="flex flex-col gap-4" onSubmit={(ev) => {
         ev.preventDefault()
-        if (e.name.trim()) props.onSave({ ...e, name: e.name.trim() })
+        if (refKey(e)) props.onSave(e)
       }}>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="exercise-name" className="text-[13px] font-semibold">
             Exercise
           </label>
-          <input id="exercise-name" autoCapitalize="words" value={e.name} placeholder="Squat"
-            onChange={(ev) => set({ name: ev.target.value })}
+          <ExercisePicker id="exercise-name" value={e.name} onPick={set}
+            // Typed text is no exercise until one is picked from the list.
+            onChange={(ev) => set({ name: ev.target.value, ...NO_EXERCISE })}
             className="h-12 rounded-xl border border-border bg-background px-3.5 text-[15px]" />
         </div>
-        <Alternatives name={e.name} list={e.alternatives} onChange={(alternatives) => set({ alternatives })} />
+        <Alternatives exercise={e} list={e.alternatives} onChange={(alternatives) => set({ alternatives })} />
         <div className="flex flex-col divide-y divide-border/60 rounded-2xl border border-border px-4">
           <CountStepper label="Warm-up Sets" value={e.warmup_sets} max={20} onChange={(v) => set({ warmup_sets: v })} />
           <CountStepper label="Working Sets" value={e.working_sets} min={1} max={20} onChange={(v) => set({ working_sets: v })} />
@@ -274,7 +278,7 @@ function ExerciseForm(props: {
               Remove Exercise
             </button>
           )}
-          <button type="submit" disabled={props.busy || !e.name.trim()}
+          <button type="submit" disabled={props.busy || !refKey(e)}
             className={cn(BTN.primary, 'flex-1')}>
             {props.busy ? 'Saving…' : props.isNew ? 'Add Exercise' : 'Done'}
           </button>
@@ -285,12 +289,10 @@ function ExerciseForm(props: {
 }
 
 /** Other exercises that can take this one's place; the session can switch to them with one tap. */
-function Alternatives({ name, list, onChange }: { name: string; list: string[]; onChange: (list: string[]) => void }) {
+function Alternatives({ exercise, list, onChange }: { exercise: NamedExercise; list: NamedExercise[]; onChange: (list: NamedExercise[]) => void }) {
   const [draft, setDraft] = useState('')
-  const add = () => {
-    const value = draft.trim()
-    const taken = [name, ...list].some((x) => x.trim().toLowerCase() === value.toLowerCase())
-    if (value && !taken) onChange([...list, value])
+  const add = (picked: NamedExercise) => {
+    if (![exercise, ...list].some((x) => sameExercise(x, picked))) onChange([...list, picked])
     setDraft('')
   }
   return (
@@ -299,31 +301,19 @@ function Alternatives({ name, list, onChange }: { name: string; list: string[]; 
         Alternatives <span className="font-normal text-muted-foreground">Switch during the workout</span>
       </span>
       {list.map((alt) => (
-        <div key={alt} className="flex h-11 items-center justify-between rounded-xl border border-border pr-1 pl-3.5 text-[15px]">
-          <span>{alt}</span>
-          <button type="button" aria-label={`Remove ${alt}`} onClick={() => onChange(list.filter((x) => x !== alt))}
+        <div key={refKey(alt)} className="flex h-11 items-center justify-between rounded-xl border border-border pr-1 pl-3.5 text-[15px]">
+          <span>{alt.name}</span>
+          <button type="button" aria-label={`Remove ${alt.name}`} onClick={() => onChange(list.filter((x) => x !== alt))}
             className="flex size-10 items-center justify-center text-muted-foreground">
             <X size={18} aria-hidden />
           </button>
         </div>
       ))}
-      <div className="flex gap-2">
-        <label htmlFor="alternative" className="sr-only">
-          Alternative exercise
-        </label>
-        <input id="alternative" autoCapitalize="words" value={draft} placeholder="Exercise name" onChange={(ev) => setDraft(ev.target.value)}
-          onKeyDown={(ev) => {
-            if (ev.key === 'Enter') {
-              ev.preventDefault()
-              add()
-            }
-          }}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3.5 text-[15px]" />
-        <button type="button" onClick={add} disabled={!draft.trim()}
-          className={cn(BTN.smallSecondary, 'h-11')}>
-          Add
-        </button>
-      </div>
+      <label htmlFor="alternative" className="sr-only">
+        Alternative exercise
+      </label>
+      <ExercisePicker id="alternative" value={draft} onPick={add} onChange={(ev) => setDraft(ev.target.value)}
+        className="h-11 rounded-xl border border-border bg-background px-3.5 text-[15px]" />
     </div>
   )
 }

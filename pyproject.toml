@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "traininglogs"
-version = "5.0.1"
+version = "6.0.0"
 description = "Parse and process training session logs into structured JSON."
 requires-python = ">=3.10"
 dependencies = [
@@ -22,7 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # For the tests and for making the lock files.
-dev = ["pytest", "pytest-asyncio", "pip-tools"]
+dev = ["pytest", "pytest-asyncio", "pip-tools", "pyyaml"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -2,10 +2,28 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from typing import Any, Literal, Optional
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from traininglogs.agent.card_edits import CardEdit, CardOp
+
+
+class ExerciseRef(BaseModel):
+    """Which exercise: a library exercise or one of the person's custom exercises, exactly one."""
+
+    library_exercise_id: Optional[UUID] = None
+    custom_exercise_id: Optional[UUID] = None
+
+    @model_validator(mode="after")
+    def exactly_one(self) -> ExerciseRef:
+        if (self.library_exercise_id is None) == (self.custom_exercise_id is None):
+            raise ValueError("pick an exercise: send library_exercise_id or custom_exercise_id, exactly one")
+        return self
+
+
+class NamedExercise(ExerciseRef):
+    name: str = Field(description="The exercise's name now, for showing.")
 
 
 class SessionSummary(BaseModel):
@@ -63,10 +81,9 @@ class WorkingSetOut(BaseModel):
 
 class ExerciseOut(BaseModel):
     number: int
-    name: str
-    tags: Optional[list[str]]
-    modality: Optional[str]
-    movement_pattern: Optional[list[str]]
+    library_exercise_id: Optional[str]
+    custom_exercise_id: Optional[str]
+    name: str = Field(description="The exercise's name on the day of the session.")
     notes: Optional[str]
     warmup_notes: Optional[str]
     form_cues: Optional[list[str]]
@@ -78,8 +95,6 @@ class ExerciseOut(BaseModel):
     goal_rest_seconds: Optional[int]
     goal_distance_meters: Optional[float]
     goal_target_duration_sec: Optional[int]
-    target_muscle_groups: Optional[list[str]]
-    rep_tempo: Optional[str]
     sets: list[WorkingSetOut] = []
     warmup_sets: list[WarmupSetOut] = []
 
@@ -208,19 +223,16 @@ class EditIn(BaseModel):
 
 
 class KeyLiftsIn(BaseModel):
-    """The lifts to show first in Progress, in order: up to 12 names, each said once."""
+    """The lifts to show first in Progress, in order: up to 12, each once."""
 
-    names: list[str] = Field(max_length=12)
+    lifts: list[ExerciseRef] = Field(max_length=12)
 
-    @field_validator("names")
+    @field_validator("lifts")
     @classmethod
-    def _clean(cls, names: list[str]) -> list[str]:
-        cleaned = [n.strip() for n in names]
-        if any(not n or len(n) > 80 for n in cleaned):
-            raise ValueError("each lift needs a name of up to 80 characters")
-        if len({n.casefold() for n in cleaned}) != len(cleaned):
+    def _once_each(cls, lifts: list[ExerciseRef]) -> list[ExerciseRef]:
+        if len({(lift.library_exercise_id, lift.custom_exercise_id) for lift in lifts}) != len(lifts):
             raise ValueError("a lift is listed twice")
-        return cleaned
+        return lifts
 
 
 class FeedbackIn(BaseModel):
@@ -241,23 +253,14 @@ class AiUsage(BaseModel):
     total_usd: float  # every AI call so far: reading notes and AI fixes
 
 
-class ExerciseHistoryRow(BaseModel):
-    date: date
-    phase: Optional[int]
-    week: Optional[int]
-    session_id: str
-    number: int
-    weight_kg: Optional[float]
-    reps_full: Optional[int]
-    reps_partial: Optional[int]
-    rpe: Optional[float]
-    rep_quality: Optional[str]
-    failure_technique: Optional[Any]
+class LiftSummary(NamedExercise):
+    """A lift: the exercise its sets count as. A custom exercise linked to a library exercise counts
+    as that one."""
 
-
-class LiftSummary(BaseModel):
-    name: str
-    measure: Literal["estimated_max", "bodyweight_reps"]
+    metric: Literal["estimated_max", "bodyweight_reps"] = Field(
+        description="What latest and best are: an estimated max in kg, or best reps for a lift done "
+        "at bodyweight."
+    )
     sessions: int
     latest: Optional[float]
     best: Optional[float]
@@ -305,41 +308,49 @@ class LiftDetail(LiftSummary):
     points: list[LiftPoint]
 
 
-class PlanExercise(BaseModel):
-    """One exercise in a workout's plan: how many sets and the target reps. No weights."""
+class PlanTargets(BaseModel):
+    """How many sets and the target reps of one exercise in a workout's plan. No weights."""
 
-    name: str = Field(min_length=1)
     warmup_sets: int = Field(default=0, ge=0, le=20)
     working_sets: int = Field(default=1, ge=0, le=20)
     target_reps: Optional[int] = Field(default=None, gt=0, le=100)
     amrap: bool = Field(default=False, description="As many reps as you can.")
-    alternatives: list[str] = Field(
+
+
+class PlanExercise(PlanTargets, ExerciseRef):
+    """One exercise in a workout's plan, as the app sends it."""
+
+    alternatives: list[ExerciseRef] = Field(
         default_factory=list,
         description="Other exercises that can take this one's place. A workout starts with the "
         "first; the session can switch to an alternative.",
     )
 
     @model_validator(mode="after")
-    def strip_name(self) -> PlanExercise:
-        self.name = self.name.strip()
-        if not self.name:
-            raise ValueError("name can't be blank")
-        # Blank, repeated, or the same as the name (ignoring case): dropped.
-        seen = {self.name.lower()}
+    def drop_repeated_alternatives(self) -> PlanExercise:
+        # Repeated, or the same as the exercise itself: dropped.
+        seen = {(self.library_exercise_id, self.custom_exercise_id)}
         kept = []
-        for alt in (a.strip() for a in self.alternatives):
-            if alt and alt.lower() not in seen:
-                seen.add(alt.lower())
+        for alt in self.alternatives:
+            key = (alt.library_exercise_id, alt.custom_exercise_id)
+            if key not in seen:
+                seen.add(key)
                 kept.append(alt)
         self.alternatives = kept
         return self
+
+
+class PlanExerciseOut(PlanTargets, NamedExercise):
+    """One exercise in a workout's plan, with its name and its alternatives' names."""
+
+    alternatives: list[NamedExercise] = []
 
 
 class Movement(BaseModel):
     """A warm-up or cool-down movement: reps, a duration, or neither ("easy walk")."""
 
     name: str = Field(min_length=1)
-    reps: Optional[int] = Field(default=None, ge=0, le=1000)
+    reps: Optional[int] = Field(default=None, ge=0, le=100000)  # metres too
     duration_seconds: Optional[int] = Field(default=None, ge=0, le=86400)
 
     @model_validator(mode="after")
@@ -355,14 +366,14 @@ class WorkoutOut(BaseModel):
     position: int
     name: Optional[str]
     last_done: Optional[date]
-    exercises: list[PlanExercise]
+    exercises: list[PlanExerciseOut]
     warmup: list[Movement] = []
     cooldown: list[Movement] = []
 
 
 class TemplateWorkout(BaseModel):
     name: str
-    exercises: list[PlanExercise]
+    exercises: list[PlanExerciseOut]
 
 
 class ProgramTemplate(BaseModel):
@@ -420,32 +431,32 @@ class WorkoutExercisesIn(BaseModel):
     exercises: list[PlanExercise]
 
 
+# Far above anything real, and low enough that the database can always store it.
+MOST = 100_000
+
+
 class ManualWarmupSet(BaseModel):
-    weight_kg: float = Field(ge=0)
-    reps: Optional[int] = Field(default=None, ge=0)
+    weight_kg: float = Field(ge=0, le=MOST)
+    reps: Optional[int] = Field(default=None, ge=0, le=MOST)
     notes: Optional[str] = None
 
 
 class ManualSet(BaseModel):
-    weight_kg: Optional[float] = Field(default=None, ge=0)
-    reps: Optional[int] = Field(default=None, ge=0)
+    weight_kg: Optional[float] = Field(default=None, ge=0, le=MOST)
+    reps: Optional[int] = Field(default=None, ge=0, le=MOST)
     rpe: Optional[float] = None
     notes: Optional[str] = None
 
 
-class ManualExercise(BaseModel):
-    name: str = Field(min_length=1)
+class ManualExercise(ExerciseRef):
     notes: Optional[str] = None
     warmup_sets: list[ManualWarmupSet] = []
     sets: list[ManualSet] = []
 
     @model_validator(mode="after")
     def has_a_set(self) -> ManualExercise:
-        self.name = self.name.strip()
-        if not self.name:
-            raise ValueError("an exercise needs a name")
         if not self.warmup_sets and not self.sets:
-            raise ValueError(f"{self.name} has no sets")
+            raise ValueError("each exercise needs at least one set")
         return self
 
 
@@ -473,6 +484,22 @@ class ManualSessionIn(BaseModel):
     cooldown: list[ManualMovement] = []
     exercises: list[ManualExercise] = Field(min_length=1)
 
+    @model_validator(mode="before")
+    @classmethod
+    def drop_nul_characters(cls, value):
+        """A pasted note can carry one; the database can't store it."""
+        return _without_nul(value)
+
+
+def _without_nul(value):
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, list):
+        return [_without_nul(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _without_nul(v) for k, v in value.items()}
+    return value
+
 
 class SessionSaved(BaseModel):
     session_id: str
@@ -487,11 +514,70 @@ class LastSet(BaseModel):
 
 
 class LastExercise(BaseModel):
-    """The most recent session that had this exercise, whatever program it was in."""
+    """The most recent session that had this exercise, whatever program it was in, under the
+    exercise it was asked for."""
 
+    library_exercise_id: Optional[str]
+    custom_exercise_id: Optional[str]
     name: str
     date: date
     session_id: str
     notes: Optional[str]
     warmup_sets: list[LastSet]
     sets: list[LastSet]
+
+
+class ExerciseFields(BaseModel):
+    """What an exercise records, in the library or someone's own (exercise-library-plan.md,
+    section 1). The database refuses a value that isn't on the approved lists."""
+
+    measures: list[str] = ["weight", "reps"]
+    compound: Optional[bool] = None
+    primary_muscles: list[str] = []
+    secondary_muscles: list[str] = []
+    joint_actions: list[str] = []
+    movement_patterns: list[str] = []
+
+
+class LibraryExercise(ExerciseFields):
+    id: str
+    name: str
+    other_names: list[str]
+    equipment: str
+
+
+class MyExercise(ExerciseFields):
+    """One of the person's custom exercises; linked when `linked_library_exercise_id` names a
+    library exercise, which it then counts as."""
+
+    id: str
+    name: str
+    linked_library_exercise_id: Optional[str]
+    equipment: Optional[str]
+    equipment_other: Optional[str]
+
+
+class ExercisesOut(BaseModel):
+    library: list[LibraryExercise]
+    mine: list[MyExercise]
+
+
+class MyExerciseIn(ExerciseFields):
+    """Adds or changes one of the person's custom exercises. `linked_library_exercise_id` links it
+    to a library exercise; without a link it needs a primary muscle."""
+
+    name: str = Field(min_length=1, max_length=80)
+    linked_library_exercise_id: Optional[str] = None
+    equipment: Optional[str] = None
+    equipment_other: Optional[str] = Field(default=None, max_length=80)
+
+    @model_validator(mode="after")
+    def _check(self) -> MyExerciseIn:
+        self.name = self.name.strip()
+        if not self.name:
+            raise ValueError("an exercise needs a name")
+        if self.linked_library_exercise_id is None and not self.primary_muscles:
+            raise ValueError("choose a primary muscle")
+        if self.equipment != "other":
+            self.equipment_other = None
+        return self

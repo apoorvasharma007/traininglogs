@@ -1,4 +1,7 @@
+import logging
 import os
+import re
+import threading
 import time
 import sys
 from contextlib import asynccontextmanager
@@ -6,18 +9,22 @@ from datetime import date
 from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Response
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 import psycopg2
-from psycopg2.pool import SimpleConnectionPool
+from psycopg2.pool import ThreadedConnectionPool
 
 from traininglogs.api.auth import bearer, user_for, verify
-from traininglogs.db.fetch import get_exercise_history, get_session, get_sessions
+from traininglogs.db.fetch import get_session, get_sessions
+from traininglogs.db.insert import UnknownExercise
 from traininglogs.api.schemas import (
     AiUsage,
     CaptureIn,
@@ -27,13 +34,15 @@ from traininglogs.api.schemas import (
     CorrectIn,
     CorrectOut,
     EditIn,
-    ExerciseHistoryRow,
+    ExercisesOut,
     LastExercise,
     LiftDetail,
     FeedbackIn,
     KeyLiftsIn,
     LiftsOut,
     ManualSessionIn,
+    MyExercise,
+    MyExerciseIn,
     ProgramIn,
     ProgramOut,
     ProgramPatch,
@@ -51,19 +60,26 @@ load_dotenv()
 
 ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "").split(",")
 
-_pool: SimpleConnectionPool | None = None
+# FastAPI runs each plain `def` endpoint on a thread of its own, so the pool is shared between
+# threads. A request waits up to POOL_WAIT_SECONDS for a free connection rather than failing.
+MAX_CONNECTIONS = 10
+POOL_WAIT_SECONDS = 10.0
+_pool: ThreadedConnectionPool | None = None
+_pool_lock = threading.Lock()
+_free_connections = threading.BoundedSemaphore(MAX_CONNECTIONS)
 
 
-def _get_pool() -> SimpleConnectionPool:
+def _get_pool() -> ThreadedConnectionPool:
     global _pool
-    if _pool is None:
-        db_url = os.environ["DATABASE_URL"]
-        # Keepalives stop an idle connection from being dropped along the way; the name lets the
-        # tests find this pool's connections in pg_stat_activity.
-        _pool = SimpleConnectionPool(
-            minconn=1, maxconn=10, dsn=db_url, application_name="traininglogs-api",
-            keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3,
-        )
+    with _pool_lock:
+        if _pool is None:
+            db_url = os.environ["DATABASE_URL"]
+            # Keepalives stop an idle connection from being dropped along the way; the name lets
+            # the tests find this pool's connections in pg_stat_activity.
+            _pool = ThreadedConnectionPool(
+                minconn=1, maxconn=MAX_CONNECTIONS, dsn=db_url, application_name="traininglogs-api",
+                keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3,
+            )
     return _pool
 
 
@@ -72,7 +88,7 @@ IDLE_CHECK_SECONDS = 60.0
 _last_used: dict[int, float] = {}
 
 
-def _live_connection(pool: SimpleConnectionPool):
+def _live_connection(pool: ThreadedConnectionPool):
     """A connection from the pool that the server hasn't closed. Reusing a closed one made every
     request fail until a restart. One that sat idle gets a `SELECT 1` first; a failure replaces
     it. Connections in steady use skip the check."""
@@ -94,35 +110,43 @@ def _live_connection(pool: SimpleConnectionPool):
 
 
 def _db():
-    pool = _get_pool()
-    conn = _live_connection(pool)
+    if not _free_connections.acquire(timeout=POOL_WAIT_SECONDS):
+        raise HTTPException(status_code=503, detail="The server is busy. Try again in a minute.")
     try:
-        yield conn
-    finally:
-        # A connection pool reuses the same physical connection across unrelated requests.
-        # Without this, a request that opens a transaction and never explicitly commits or
-        # rolls back (every GET endpoint; the early "already exists" return in
-        # insert_session()) hands the connection back to the pool mid-transaction. The next
-        # request to get that connection then runs inside that leftover transaction and sees
-        # its uncommitted writes as if they were its own -- invisible to every other
-        # connection, including a test's own, but very visible to itself. Rollback is a safe
-        # no-op when everything was already committed.
-        if conn.closed:
-            # Lost mid-request: don't hand a dead connection to the next one.
-            pool.putconn(conn, close=True)
-        else:
-            try:
-                conn.rollback()
-                _last_used[id(conn)] = time.monotonic()
-                pool.putconn(conn)
-            except psycopg2.Error:
+        pool = _get_pool()
+        conn = _live_connection(pool)
+        try:
+            yield conn
+        finally:
+            # A connection pool reuses the same physical connection across unrelated requests.
+            # Without this, a request that opens a transaction and never explicitly commits or
+            # rolls back (every GET endpoint; the early "already exists" return in
+            # insert_session()) hands the connection back to the pool mid-transaction. The next
+            # request to get that connection then runs inside that leftover transaction and sees
+            # its uncommitted writes as if they were its own -- invisible to every other
+            # connection, including a test's own, but very visible to itself. Rollback is a safe
+            # no-op when everything was already committed.
+            if conn.closed:
+                # Lost mid-request: don't hand a dead connection to the next one.
                 pool.putconn(conn, close=True)
+            else:
+                try:
+                    conn.rollback()
+                    _last_used[id(conn)] = time.monotonic()
+                    pool.putconn(conn)
+                except psycopg2.Error:
+                    pool.putconn(conn, close=True)
+    finally:
+        _free_connections.release()
 
 
 def _user(conn=Depends(_db), token: str = Depends(bearer)) -> str:
     """The signed-in person's users.id, from the pass on the request (api/auth.py). Every
     endpoint but the app's own files needs it; nothing the phone sends can name another user."""
     return user_for(conn, verify(token))
+
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -159,6 +183,26 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, error: RequestValidationError):
+    """FastAPI's usual answer, after logging which fields were wrong (never their values), so a
+    workout a phone can't send can be traced and fixed."""
+    fields = ", ".join(f"{'.'.join(str(p) for p in e['loc'][1:])} {e['type']}" for e in error.errors())
+    client_id = error.body.get("client_id") if isinstance(error.body, dict) else None
+    # Logged only when it's the id the app makes: anything else could be someone's own text.
+    if not (isinstance(client_id, str) and re.fullmatch(r"[0-9a-f]{32}", client_id)):
+        client_id = None
+    logger.warning("refused %s %s client_id=%r: %s", request.method, request.url.path, client_id, fields)
+    return await request_validation_exception_handler(request, error)
+
+
+@app.exception_handler(UnknownExercise)
+def unknown_exercise(request, error: UnknownExercise):
+    """Any save that names an exercise by an id that isn't the library's or the person's."""
+    logger.warning("refused %s %s: %s", request.method, request.url.path, error)
+    return JSONResponse(status_code=422, content={"detail": str(error)})
+
+
 @app.get("/config")
 def public_config():
     """What the app needs before anyone signs in: this environment's Supabase project, its
@@ -187,11 +231,12 @@ def list_sessions(
 NO_WORKOUT = "That workout doesn't exist or was removed."
 
 
-def _check_workout(conn, user: str, workout_id: str | None) -> None:
+def _check_workout(conn, user: str, workout_id: str | None, removed: bool = False) -> None:
     """422 when a request names a workout the person doesn't have."""
     from traininglogs.db.programs import workout_program_id
 
-    if workout_id is not None and (not _is_id(workout_id) or workout_program_id(conn, user, workout_id) is None):
+    if workout_id is not None and (not _is_id(workout_id) or workout_program_id(conn, user, workout_id, removed) is None):
+        logger.warning("refused a save: no workout %r", workout_id)
         raise HTTPException(status_code=422, detail=NO_WORKOUT)
 
 
@@ -202,7 +247,8 @@ def save_session(body: ManualSessionIn, response: Response, conn=Depends(_db), u
     from traininglogs.ingest.confirm import AlreadySaved
     from traininglogs.ingest.manual import save_manual_session
 
-    _check_workout(conn, user, body.program_workout_id)
+    # A session already logged is kept even if its workout was removed meanwhile.
+    _check_workout(conn, user, body.program_workout_id, removed=True)
     try:
         session_id, created = save_manual_session(conn, user, body.model_dump(mode="json"))
     except AlreadySaved:
@@ -213,11 +259,59 @@ def save_session(body: ManualSessionIn, response: Response, conn=Depends(_db), u
 
 
 @app.get("/exercises/last", response_model=list[LastExercise])
-def last_exercises(name: list[str] = Query(default=[]), conn=Depends(_db), user: str = Depends(_user)):
-    """Last time for each named exercise: the latest session that had it, from any program."""
+def last_exercises(
+    library_exercise_id: list[UUID] = Query(default=[]),
+    custom_exercise_id: list[UUID] = Query(default=[]),
+    conn=Depends(_db),
+    user: str = Depends(_user),
+):
+    """Last time for each exercise asked for: the latest session that had it, from any program."""
     from traininglogs.db.fetch import get_last_exercises
 
-    return get_last_exercises(conn, user, name)
+    refs = [{"library_exercise_id": str(i)} for i in library_exercise_id]
+    refs += [{"custom_exercise_id": str(i)} for i in custom_exercise_id]
+    return get_last_exercises(conn, user, refs)
+
+
+NO_LIBRARY_EXERCISE = "No library exercise with that id."
+
+
+@app.get("/exercises", response_model=ExercisesOut)
+def exercises(conn=Depends(_db), user: str = Depends(_user)):
+    """The exercise library and the person's own exercises, for the phone to keep and search."""
+    from traininglogs.db.fetch import get_exercises
+
+    return get_exercises(conn, user)
+
+
+@app.post("/exercises", response_model=MyExercise, status_code=201)
+def my_exercise_add(body: MyExerciseIn, conn=Depends(_db), user: str = Depends(_user)):
+    """Adds one of the person's own exercises."""
+    return _save_my_exercise(conn, user, body)
+
+
+@app.put("/exercises/{custom_exercise_id}", response_model=MyExercise)
+def my_exercise_change(custom_exercise_id: str, body: MyExerciseIn, conn=Depends(_db), user: str = Depends(_user)):
+    """Changes one of the person's own exercises: its name, what it records, or its link."""
+    saved = _save_my_exercise(conn, user, body, custom_exercise_id) if _is_id(custom_exercise_id) else None
+    if saved is None:
+        raise HTTPException(status_code=404, detail="No exercise with that id.")
+    return saved
+
+
+def _save_my_exercise(conn, user: str, body: MyExerciseIn, custom_exercise_id: str | None = None) -> dict | None:
+    from traininglogs.db.insert import NameTaken, save_my_exercise
+
+    if body.linked_library_exercise_id is not None and not _is_id(body.linked_library_exercise_id):
+        raise HTTPException(status_code=422, detail=NO_LIBRARY_EXERCISE)
+    try:
+        return save_my_exercise(conn, user, body.model_dump(), custom_exercise_id)
+    except NameTaken as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except psycopg2.errors.CheckViolation:
+        raise HTTPException(status_code=422, detail="Choose each value from its list.")
+    except psycopg2.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=422, detail=NO_LIBRARY_EXERCISE)
 
 
 @app.get("/sessions/{session_id}", response_model=SessionDetail)
@@ -245,10 +339,8 @@ def progress_lifts(conn=Depends(_db), user: str = Depends(_user)):
     """Key lifts, then other lifts trained in 3 or more sessions: each with its latest and best
     estimated max (or best reps at bodyweight), and the trend over the last 4 weeks."""
     from traininglogs.analytics.progress import lift_summaries
-    from traininglogs.db.fetch import get_working_set_rows
+    from traininglogs.db.fetch import get_key_lifts, get_working_set_rows
     from traininglogs.db.programs import utc_today
-
-    from traininglogs.db.fetch import get_key_lifts
 
     return lift_summaries(get_working_set_rows(conn, user), utc_today(), get_key_lifts(conn, user))
 
@@ -257,25 +349,38 @@ def progress_lifts(conn=Depends(_db), user: str = Depends(_user)):
 def put_key_lifts(body: KeyLiftsIn, conn=Depends(_db), user: str = Depends(_user)):
     """Saves which lifts Progress shows first, in this order, and returns Progress's lifts."""
     from traininglogs.analytics.progress import lift_summaries
-    from traininglogs.db.fetch import get_working_set_rows
+    from traininglogs.db.fetch import get_key_lifts, get_working_set_rows
     from traininglogs.db.insert import set_key_lifts
     from traininglogs.db.programs import utc_today
 
-    set_key_lifts(conn, user, body.names)
-    return lift_summaries(get_working_set_rows(conn, user), utc_today(), body.names)
+    set_key_lifts(conn, user, [lift.model_dump(mode="json") for lift in body.lifts])
+    return lift_summaries(get_working_set_rows(conn, user), utc_today(), get_key_lifts(conn, user))
 
 
-@app.get("/progress/lifts/{name}", response_model=LiftDetail)
-def progress_lift(name: str, conn=Depends(_db), user: str = Depends(_user)):
-    """One lift's sessions, oldest first: the value, the set behind it, records and goal."""
+@app.get("/progress/lift", response_model=LiftDetail)
+def progress_lift(
+    library_exercise_id: UUID | None = None,
+    custom_exercise_id: UUID | None = None,
+    conn=Depends(_db),
+    user: str = Depends(_user),
+):
+    """One lift's sessions, oldest first: the value, the set behind it, records and goal. The lift
+    is the exercise a LiftSummary names."""
     from traininglogs.analytics.progress import lift_detail
-    from traininglogs.db.fetch import get_working_set_rows
+    from traininglogs.db.fetch import get_key_lifts, get_working_set_rows
     from traininglogs.db.programs import utc_today
 
-    detail = lift_detail(get_working_set_rows(conn, user), name, utc_today())
+    ref = (_text(library_exercise_id), _text(custom_exercise_id))
+    detail = None
+    if (ref[0] is None) != (ref[1] is None):
+        detail = lift_detail(get_working_set_rows(conn, user), ref, utc_today(), get_key_lifts(conn, user))
     if detail is None:
-        raise HTTPException(status_code=404, detail="No lift with that name")
+        raise HTTPException(status_code=404, detail="No lift for that exercise")
     return detail
+
+
+def _text(value: UUID | None) -> str | None:
+    return str(value) if value is not None else None
 
 
 @app.post("/feedback", status_code=201)
@@ -318,14 +423,6 @@ def ai_usage(conn=Depends(_db), user: str = Depends(_user)):
     from traininglogs.db.fetch import get_ai_total_usd
 
     return AiUsage(total_usd=get_ai_total_usd(conn, user))
-
-
-@app.get("/exercises/{name}/history", response_model=list[ExerciseHistoryRow])
-def exercise_history(name: str, conn=Depends(_db), user: str = Depends(_user)):
-    rows = get_exercise_history(conn, user, name)
-    if not rows:
-        raise HTTPException(status_code=404, detail="No sessions with this exercise yet.")
-    return rows
 
 
 @app.post("/inputs", response_model=CaptureOut)
@@ -549,11 +646,11 @@ def programs_create(body: ProgramIn, conn=Depends(_db), user: str = Depends(_use
 
 
 @app.get("/templates", response_model=list[ProgramTemplate])
-def templates_list(user: str = Depends(_user)):
+def templates_list(conn=Depends(_db), user: str = Depends(_user)):
     """Ready-made programs to copy from."""
-    from traininglogs.program_templates import TEMPLATES
+    from traininglogs.program_templates import templates
 
-    return TEMPLATES
+    return templates(conn)
 
 
 @app.post("/templates/{template_id}/copy", response_model=ProgramOut, status_code=201)
@@ -562,10 +659,10 @@ def templates_copy(template_id: str, conn=Depends(_db), user: str = Depends(_use
     from traininglogs.db.programs import create_program
     from traininglogs.program_templates import get_template
 
-    template = get_template(template_id)
+    template = get_template(conn, template_id)
     if template is None:
         raise HTTPException(status_code=404, detail="Couldn't find this template.")
-    workouts = [w.model_dump() for w in template.workouts]
+    workouts = [w.model_dump(mode="json") for w in template.workouts]
     return _program_or_404(conn, user, create_program(conn, user, template.name, workouts))
 
 
@@ -643,7 +740,7 @@ def workouts_set_exercises(workout_id: str, body: WorkoutExercisesIn, conn=Depen
     from traininglogs.db.programs import set_workout_exercises
 
     program_id = _workout_program_or_404(conn, user, workout_id)
-    set_workout_exercises(conn, user, workout_id, [e.model_dump() for e in body.exercises])
+    set_workout_exercises(conn, user, workout_id, [e.model_dump(mode="json") for e in body.exercises])
     return _program_or_404(conn, user, program_id)
 
 

@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { useLocation } from 'wouter'
+import { Link, useLocation } from 'wouter'
 import { LoadError, Loading } from '@/components/QueryStatus'
 import ScreenHeader from '@/components/ScreenHeader'
 import { api } from '@/lib/api'
+import { liftPath } from '@/lib/exercises'
 import { dayLabel, historyName, kg, repsText } from '@/lib/format'
 import { startSession } from '@/lib/startSession'
 import type { SessionDetail } from '@/lib/types'
@@ -18,7 +18,6 @@ function weightText(w: number | null): string {
 export default function SessionView({ params }: { params: { id: string } }) {
   const id = decodeURIComponent(params.id)
   const [, navigate] = useLocation()
-  const [starting, setStarting] = useState(false)
   const session = useQuery({
     queryKey: ['session', id],
     queryFn: () => api<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
@@ -39,16 +38,18 @@ export default function SessionView({ params }: { params: { id: string } }) {
             {s.notes && <p className="text-[15px] text-muted-foreground">{s.notes}</p>}
           </div>
           {s.exercises.length > 0 && (
-            <button type="button" disabled={starting}
-              onClick={() => { setStarting(true); startSession({ past: s }).then(() => navigate('/session'), () => setStarting(false)) }}
+            <button type="button"
+              onClick={() => startSession({ past: s }).then(() => navigate('/session'))}
               className={BTN.primary}>
-              {starting ? 'Starting…' : 'Repeat'}
+              Repeat
             </button>
           )}
           {s.exercises.map((ex) => (
             <section key={ex.number} className="overflow-hidden rounded-2xl border border-border bg-card">
               <div className="flex flex-col gap-1 px-4 pt-3 pb-2">
-                <h2 className="text-base font-semibold">{ex.name}</h2>
+                <h2 className="text-base font-semibold">
+                  <Link href={`/history/${params.id}${liftPath(ex)}`} className="-my-2 block py-2">{ex.name}</Link>
+                </h2>
                 {ex.notes && <p className="text-[13px] text-muted-foreground">{ex.notes}</p>}
               </div>
               <ColumnHead className={`${COLUMNS} gap-0 px-4`}>

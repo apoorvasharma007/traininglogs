@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 from decimal import Decimal
+from itertools import groupby
 from typing import Any
 
 CSV_COLUMNS = [
@@ -29,17 +30,29 @@ def _plain(value: Any) -> Any:
     return value
 
 
+def _movement_lines(session: dict, part: str) -> list[dict]:
+    """A session warm-up or cool-down as lines of their own: the movement's name under
+    `exercise`, and `session_warmup` or `session_cooldown` under `set_kind`."""
+    about = {k: session[k] for k in ("date", "focus", "session_notes", "program", "program_name",
+                                     "workout_position", "workout_name")}
+    return [{**about, "exercise": m["name"], "set_kind": f"session_{part}", "set_number": m["number"],
+             "reps": m["reps"], "duration_seconds": m["duration_seconds"], "set_notes": m["notes"]}
+            for m in session[part] or []]
+
+
 def to_csv(rows: list[dict]) -> str:
-    """One line per set, oldest first. Opens in Excel, Numbers or Google Sheets."""
+    """One line per set or movement, oldest session first. Opens in Excel, Numbers or Google Sheets."""
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=CSV_COLUMNS, extrasaction="ignore")
     writer.writeheader()
-    for r in rows:
-        writer.writerow({
-            **{k: _plain(r.get(k)) for k in CSV_COLUMNS},
-            "session": _session_name(r),
-            "program": r["program_name"] or r["program"] or "",
-        })
+    for _, group in groupby(rows, key=lambda r: r["session_id"]):
+        sets = list(group)
+        for r in [*_movement_lines(sets[0], "warmup"), *sets, *_movement_lines(sets[0], "cooldown")]:
+            writer.writerow({
+                **{k: _plain(r.get(k)) for k in CSV_COLUMNS},
+                "session": _session_name(r),
+                "program": r["program_name"] or r["program"] or "",
+            })
     return out.getvalue()
 
 
@@ -50,7 +63,7 @@ def to_json(rows: list[dict], programs: list[dict], app_version: str, exported_a
         s = sessions.setdefault(r["session_id"], {
             "date": _plain(r["date"]), "name": _session_name(r),
             "program": r["program_name"] or r["program"], "duration_minutes": r["duration_minutes"],
-            "notes": r["session_notes"], "exercises": [],
+            "notes": r["session_notes"], "warmup": r["warmup"] or [], "exercises": [], "cooldown": r["cooldown"] or [],
         })
         if r["exercise"] is None:
             continue

@@ -1,11 +1,14 @@
 import { ArrowLeftRight, Check, ChevronDown, Clock, Ellipsis, MessageSquareText } from 'lucide-react'
 import { Chevron } from '@/components/Collapse'
 import { AnimatePresence, motion } from 'motion/react'
-import { type FocusEvent, useState } from 'react'
+import { type FocusEvent, type MouseEvent, useState } from 'react'
 import EffortBars from '@/components/EffortBars'
+import ExercisePicker from '@/components/ExercisePicker'
 import NoteBox from '@/components/NoteBox'
 import NumberBox from '@/components/NumberBox'
-import type { LiveExercise, LiveSet } from '@/lib/session'
+import type { Measure } from '@/lib/lists'
+import { type LiveExercise, type LiveSet, missingBox, unpicked } from '@/lib/session'
+import type { NamedExercise } from '@/lib/types'
 import ColumnHead from '@/components/ColumnHead'
 import { BTN } from '@/lib/ui'
 
@@ -15,6 +18,7 @@ const grey = (set: LiveSet, field: 'weight' | 'reps') => set.ghost && set.own !=
 /** One exercise in the session: last time's note, today's note, and its sets. */
 export default function ExerciseCard({
   exercise,
+  measures,
   onOpenSet,
   onValue,
   onTick,
@@ -28,6 +32,8 @@ export default function ExerciseCard({
   onNote,
 }: {
   exercise: LiveExercise
+  /** What its sets log, which says the boxes a set needs before it can be ticked. */
+  measures: Measure[]
   onOpenSet: (set: LiveSet) => void
   /** `filled`: a tap took the grey number, so the keyboard never opened and leaving won't follow. */
   onValue: (set: LiveSet, field: 'weight' | 'reps', value: string, filled?: boolean) => void
@@ -36,7 +42,7 @@ export default function ExerciseCard({
   onEntered: (set: LiveSet) => void
   onAddSet: () => void
   onMenu: () => void
-  onRename: (name: string) => void
+  onRename: (exercise: NamedExercise) => void
   onSwitch: () => void
   /** Shown as one line: folded by hand, or all sets ticked and not opened again. */
   collapsed: boolean
@@ -50,6 +56,15 @@ export default function ExerciseCard({
   const labels = e.sets.map((x, i) =>
     x.kind === 'warmup' ? 'W' : String(e.sets.slice(0, i + 1).filter((y) => y.kind === 'working').length),
   )
+
+  // With a needed box empty, the tick puts the cursor there instead of saving a set without it.
+  function tapTick(ev: MouseEvent<HTMLButtonElement>, set: LiveSet) {
+    const missing = set.done ? null : missingBox(set, measures)
+    if (!missing) return onTick(set)
+    const [weight, reps] = ev.currentTarget.closest('[data-set]')!.querySelectorAll('input')
+    const box = missing === 'weight' ? weight : reps
+    box.focus()
+  }
 
   return (
     <section id={`ex-${e.key}`} className="scroll-mt-28 overflow-hidden rounded-2xl border border-border bg-card">
@@ -70,9 +85,9 @@ export default function ExerciseCard({
         </button>
       ) : (
         <div className="flex items-start justify-between pt-2.5 pr-1 pb-1 pl-4">
-          <div className="flex min-w-0 flex-col gap-1 pt-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
             {e.naming ? (
-              <NameField initial={e.name} choices={e.choices} onCommit={onRename} />
+              <NameField initial={e.name} onCommit={onRename} />
             ) : (
               <h2 className="flex items-center gap-1.5 text-base font-semibold">
                 {e.name}
@@ -92,10 +107,12 @@ export default function ExerciseCard({
             )}
           </div>
           <div className="flex shrink-0">
-            <button type="button" onClick={onToggleCollapsed} aria-expanded aria-label={`Hide sets of ${e.name || 'exercise'}`}
-              className="flex size-11 items-center justify-center text-muted-foreground">
-              <Chevron open size={22} />
-            </button>
+            {!unpicked(e) && (
+              <button type="button" onClick={onToggleCollapsed} aria-expanded aria-label={`Hide sets of ${e.name || 'exercise'}`}
+                className="flex size-11 items-center justify-center text-muted-foreground">
+                <Chevron open size={22} />
+              </button>
+            )}
             <button type="button" aria-label={`Options for ${e.name || 'new exercise'}`} onClick={onMenu}
               className="flex size-11 items-center justify-center text-muted-foreground">
               <Ellipsis size={22} aria-hidden />
@@ -105,7 +122,7 @@ export default function ExerciseCard({
       )}
 
       <AnimatePresence initial={false}>
-        {!collapsed && (
+        {!collapsed && !unpicked(e) && (
           <motion.div key="sets" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
             {(e.noteOpen || e.note) && (
@@ -156,7 +173,7 @@ export default function ExerciseCard({
                     <NumberBox label={`Reps for set ${label}`} inputMode="numeric" done={set.done}
                       value={grey(set, 'reps') ? '' : set.reps} placeholder={grey(set, 'reps') && set.reps ? set.reps : 'reps'} fillable={grey(set, 'reps') && !!set.reps}
                       onChange={(v, filled) => onValue(set, 'reps', v, filled)} onBlur={leave} />
-                    <button type="button" onClick={() => onTick(set)} aria-label={`Set ${label} done`} aria-pressed={set.done}
+                    <button type="button" onClick={(ev) => tapTick(ev, set)} aria-label={`Set ${label} done`} aria-pressed={set.done}
                       className="flex size-12 items-center justify-center">
                       <motion.span key={String(set.done)} initial={{ scale: set.done ? 0.6 : 1 }} animate={{ scale: 1 }}
                         transition={{ type: 'spring', stiffness: 520, damping: 14 }}
@@ -184,23 +201,16 @@ export default function ExerciseCard({
   )
 }
 
-/** The exercise's name, typed; the plan line's other choices are offered while typing. */
-function NameField({ initial, choices, onCommit }: { initial: string; choices: string[]; onCommit: (name: string) => void }) {
+/** The exercise's name, picked from the list under the box; leaving the box saves nothing. */
+function NameField({ initial, onCommit }: { initial: string; onCommit: (exercise: NamedExercise) => void }) {
   const [name, setName] = useState(initial)
   return (
     <>
-      <datalist id="exercise-choices">
-        {choices.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
       <label htmlFor="new-exercise-name" className="sr-only">
         Exercise name
       </label>
-      <input id="new-exercise-name" list="exercise-choices" autoFocus autoCapitalize="words" value={name} placeholder="Exercise name"
+      <ExercisePicker id="new-exercise-name" autoFocus value={name} onPick={onCommit}
         onChange={(e) => setName(e.target.value)}
-        onBlur={() => name.trim() && onCommit(name.trim())}
-        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         className="h-10 w-56 rounded-xl border border-muted-foreground/60 bg-card px-3 text-base font-semibold" />
     </>
   )

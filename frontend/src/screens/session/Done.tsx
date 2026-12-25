@@ -5,6 +5,7 @@ import { Link, useLocation } from 'wouter'
 import ConfirmSheet from '@/components/ConfirmSheet'
 import BottomBar from '@/components/BottomBar'
 import { applyChanges, isRemoval } from '@/lib/planChanges'
+import { planBody } from '@/lib/programs'
 import { useProgram, useProgramChange, workoutName } from '@/lib/programs'
 import { useOutbox } from '@/lib/store'
 import { clearLastFinished, getLastFinished, loadLastFinished, setLastFinished, type Finished } from '@/screens/session/finished'
@@ -47,7 +48,11 @@ export default function Done() {
           ) : (
             <>
               <p className="font-semibold">Waiting to Send</p>
-              <p className="text-muted-foreground">No connection. It's saved on this phone and sends once you're online. Deleting the app before then loses it.</p>
+              <p className="text-muted-foreground">
+                {outbox.lastError
+                  ? 'Saved on this phone. Not synced yet.'
+                  : "No connection. It's saved on this phone and sends once you're online. Deleting the app before then loses it."}
+              </p>
             </>
           )
         ) : (
@@ -90,7 +95,7 @@ function ProgramCards({ finished, programId }: { finished: Finished; programId: 
     const plan = applyChanges(workout, finished.changes, chosen)
     try {
       if (plan.exercisesChanged) {
-        await change.mutateAsync({ path: `/workouts/${workout.id}/exercises`, method: 'PUT', body: { exercises: plan.exercises } })
+        await change.mutateAsync({ path: `/workouts/${workout.id}/exercises`, method: 'PUT', body: { exercises: planBody(plan.exercises) } })
       }
       if (plan.movementsChanged) {
         await change.mutateAsync({ path: `/workouts/${workout.id}/movements`, method: 'PUT', body: { warmup: plan.warmup, cooldown: plan.cooldown } })

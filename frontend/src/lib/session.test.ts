@@ -21,8 +21,13 @@ import {
   addExercise,
   liveTitle,
   updateExercise,
+  addLasts,
+  lastsToAsk,
+  missingBox,
 } from './session'
+import { refKey } from './exercises'
 import type { Workout } from './types'
+import { named } from '@/test-utils'
 
 const workout: Workout = {
   id: 'w1',
@@ -30,18 +35,18 @@ const workout: Workout = {
   name: 'Bench',
   last_done: null, warmup: [], cooldown: [],
   exercises: [
-    { name: 'Squat', warmup_sets: 1, working_sets: 3, target_reps: 2, amrap: false, alternatives: [] },
-    { name: 'Chinups', warmup_sets: 0, working_sets: 1, target_reps: null, amrap: true, alternatives: [] },
-    { name: 'Deadlift', warmup_sets: 0, working_sets: 1, target_reps: 5, amrap: false, alternatives: [] },
+    { ...named('Squat'), warmup_sets: 1, working_sets: 3, target_reps: 2, amrap: false, alternatives: [] },
+    { ...named('Chinups'), warmup_sets: 0, working_sets: 1, target_reps: null, amrap: true, alternatives: [] },
+    { ...named('Deadlift'), warmup_sets: 0, working_sets: 1, target_reps: 5, amrap: false, alternatives: [] },
   ],
 }
 const lasts: LastExercise[] = [
   {
-    name: 'squat', date: '2026-10-02', notes: 'better depth',
+    ...named('squat'), date: '2026-10-02', notes: 'better depth',
     warmup_sets: [{ weight_kg: 80, reps: null, notes: null }],
     sets: [{ weight_kg: 120, reps: 2, notes: null }, { weight_kg: 125, reps: 2, notes: null }],
   },
-  { name: 'Chinups', date: '2026-09-28', notes: null, warmup_sets: [], sets: [{ weight_kg: 0, reps: 19, notes: null }] },
+  { ...named('Chinups'), date: '2026-09-28', notes: null, warmup_sets: [], sets: [{ weight_kg: 0, reps: 19, notes: null }] },
 ]
 const now = new Date(2026, 9, 4, 10, 0)
 
@@ -75,6 +80,7 @@ describe('Finish', () => {
     let s = startFromWorkout(workout, '1 · Bench', 'p1', lasts, now)
     const squat = s.exercises[0]
     s = toggleDone(s, squat.sets[0].key)
+    s = setValue(s, squat.sets[1].key, 'weight', '122.5')
     s = saveSet(s, squat.sets[1].key, { kind: 'working', weight: '122.5', reps: '2', rpe: 8, note: 'fast' })
     s = toggleDone(s, squat.sets[1].key)
     expect(counts(s)).toEqual({ done: 2, total: 6 })
@@ -86,7 +92,8 @@ describe('Finish', () => {
     expect(req.program_workout_id).toBe('w1')
     expect(req.exercises).toEqual([
       {
-        name: 'Squat',
+        library_exercise_id: 'id-squat',
+        custom_exercise_id: null,
         notes: null,
         warmup_sets: [{ weight_kg: 80, reps: null, notes: null }],
         sets: [{ weight_kg: 122.5, reps: 2, rpe: 8, notes: 'fast' }],
@@ -116,17 +123,17 @@ describe('the set drawer', () => {
 })
 
 describe('alternatives', () => {
-  const line = { name: 'Shoulder Press', warmup_sets: 1, working_sets: 2, target_reps: 5, amrap: false, alternatives: ['Bench press'] }
+  const line = { ...named('Shoulder Press'), warmup_sets: 1, working_sets: 2, target_reps: 5, amrap: false, alternatives: [named('Bench press')] }
   const w = { ...workout, exercises: [line] }
   const lasts: LastExercise[] = [
-    { name: 'Shoulder Press', date: '2026-10-02', notes: 'easy', warmup_sets: [{ weight_kg: 30, reps: 5, notes: null }], sets: [{ weight_kg: 60, reps: 5, notes: null }] },
-    { name: 'Bench press', date: '2026-09-30', notes: 'still hard', warmup_sets: [{ weight_kg: 40, reps: 5, notes: null }], sets: [{ weight_kg: 90, reps: 2, notes: null }, { weight_kg: 87.5, reps: 2, notes: null }] },
+    { ...named('Shoulder Press'), date: '2026-10-02', notes: 'easy', warmup_sets: [{ weight_kg: 30, reps: 5, notes: null }], sets: [{ weight_kg: 60, reps: 5, notes: null }] },
+    { ...named('Bench press'), date: '2026-09-30', notes: 'still hard', warmup_sets: [{ weight_kg: 40, reps: 5, notes: null }], sets: [{ weight_kg: 90, reps: 2, notes: null }, { weight_kg: 87.5, reps: 2, notes: null }] },
   ]
 
   it('starts with the first exercise and keeps every choice', () => {
     const s = startFromWorkout(w, 't', 'p1', lasts, now)
     expect(s.exercises[0].name).toBe('Shoulder Press')
-    expect(s.exercises[0].choices).toEqual(['Shoulder Press', 'Bench press'])
+    expect(s.exercises[0].choices).toEqual([named('Shoulder Press'), named('Bench press')])
     expect(s.exercises[0].sets.map((x) => x.weight)).toEqual(['30', '60', '60'])
   })
 
@@ -134,7 +141,7 @@ describe('alternatives', () => {
     let s = startFromWorkout(w, 't', 'p1', lasts, now)
     const ex = s.exercises[0]
     s = toggleDone(s, ex.sets[0].key)
-    s = switchExercise(s, ex.key, 'Bench press')
+    s = switchExercise(s, ex.key, named('Bench press'))
     const after = s.exercises[0]
     expect(after.name).toBe('Bench press')
     expect(after.lastNote).toBe('still hard')
@@ -201,7 +208,7 @@ describe('doing a past session again', () => {
       session_id: 's1', date: '2026-10-02', program: null, focus: null, duration_minutes: 40, notes: null,
       program_name: null, workout_position: null, workout_name: null, source_kind: 'manual' as const,
       exercises: [{
-        number: 1, name: 'Squat', notes: 'better depth',
+        number: 1, ...named('Squat'), notes: 'better depth',
         warmup_sets: [{ number: 1, weight_kg: 80, rep_count: 3, notes: null }],
         sets: [{ number: 1, weight_kg: 125, reps_full: 2, reps_partial: null, left_reps_full: null, right_reps_full: null, rpe: 9, notes: null }],
       }],
@@ -309,7 +316,7 @@ describe("an ad-hoc session's name", () => {
     s = addExercise(s).session
     expect(liveTitle(s)).toBe('Ad-hoc Workout')
     for (const name of ['Squat', 'Bench Press', 'Rows']) {
-      s = updateExercise(s, s.exercises.at(-1)!.key, { name, naming: false })
+      s = updateExercise(s, s.exercises.at(-1)!.key, { ...named(name), naming: false })
       s = addExercise(s).session
     }
     expect(liveTitle(s)).toBe('Squat, Bench Press and 1 more')
@@ -317,5 +324,116 @@ describe("an ad-hoc session's name", () => {
 
   it("leaves a program workout's name alone", () => {
     expect(liveTitle(startFromWorkout(workout, 'Bench', 'p1', lasts, now))).toBe('Bench')
+  })
+})
+
+describe('what a set box accepts', () => {
+  const typed = (field: 'weight' | 'reps', value: string) => {
+    const { session } = addExercise(startBlank(new Date(2026, 9, 4)))
+    return setValue(session, session.exercises[0].sets[0].key, field, value).exercises[0].sets[0][field]
+  }
+
+  it.each([['reps', '12'], ['weight', '102.5'], ['weight', '']] as const)('%s takes %j', (field, value) => {
+    expect(typed(field, value)).toBe(value)
+  })
+
+  it.each([['reps', '5.5'], ['reps', '-1'], ['reps', '100000'], ['weight', '-5'], ['weight', '1e9']] as const)('%s refuses %j', (field, value) => {
+    expect(typed(field, value)).toBe('')
+  })
+
+  /** Typed key by key, as a keyboard does: a refused key leaves the box as it was. */
+  const keys = (field: 'weight' | 'reps', text: string) => {
+    let { session } = addExercise(startBlank(new Date(2026, 9, 4)))
+    const set = () => session.exercises[0].sets[0]
+    for (const key of text) session = setValue(session, set().key, field, set()[field] + key)
+    return set()[field]
+  }
+
+  it.each([['reps', '5.5', '5.'], ['reps', '8-10', '8-'], ['weight', '8-10', '8-'], ['weight', '102.5', '102.5']] as const)(
+    '%s typed as %j never becomes a bigger number', (field, typedText, box) => {
+      expect(keys(field, typedText)).toBe(box)
+    })
+})
+
+describe('last time, arriving after the session opened', () => {
+  const opened = () => startFromWorkout(workout, '1 · Bench', 'p1', [], now)
+
+  it('fills the sets nobody has touched', () => {
+    const s = addLasts(opened(), lastsToAsk(opened()).map(refKey), lasts)
+    expect(s.exercises[0].sets.map((x) => [x.weight, x.reps, x.ghost]))
+      .toEqual(startFromWorkout(workout, '1 · Bench', 'p1', lasts, now).exercises[0].sets.map((x) => [x.weight, x.reps, x.ghost]))
+    expect(lastsToAsk(s)).toEqual([])
+  })
+
+  it('leaves what was typed or ticked before it arrived', () => {
+    let s = opened()
+    const [first, second] = s.exercises[0].sets
+    s = setValue(toggleDone(s, first.key), second.key, 'weight', '100')
+    const after = addLasts(s, lastsToAsk(s).map(refKey), lasts)
+    expect(after.exercises[0].sets[0]).toMatchObject({ weight: '', done: true })
+    expect(after.exercises[0].sets[1]).toMatchObject({ weight: '100' })
+  })
+
+  it('reaches an exercise added later and named after', () => {
+    const added = addExercise(startBlank(now))
+    let s = switchExercise(added.session, added.exKey, named('Squat'))
+    expect(lastsToAsk(s).map(refKey)).toEqual([refKey(named('Squat'))])
+    s = addLasts(s, [refKey(named('Squat'))], lasts)
+    expect(s.exercises[0].sets[0]).toMatchObject({ ghost: true, weight: String(lasts[0].sets[0].weight_kg) })
+  })
+
+  it('drops the old exercise\'s weights when one is renamed', () => {
+    const before = startFromWorkout(workout, '1 · Bench', 'p1', lasts, now)
+    const s = switchExercise(before, before.exercises[0].key, named('Never Logged'))
+    expect(s.exercises[0].sets.map((x) => x.weight)).toEqual(s.exercises[0].sets.map(() => ''))
+    expect(s.exercises[0].lastNote).toBeNull()
+  })
+
+  it('gives a repeated session the newer numbers, or its own until they arrive', () => {
+    const repeat = startFromPast({
+      focus: null,
+      exercises: [{ ...named('Squat'), notes: 'old', warmup_sets: [], sets: [{ number: 1, weight_kg: 60, reps_full: 8 }] }],
+    } as never, now)
+    expect(repeat.exercises[0].sets[0]).toMatchObject({ weight: '60', reps: '8' })
+    const newer = addLasts(repeat, [refKey(named('Squat'))], lasts)
+    expect(newer.exercises[0].sets[0].weight).toBe(String(lasts[0].sets[0].weight_kg))
+    expect(newer.exercises[0].lastNote).toBe(lasts[0].notes)
+  })
+})
+
+describe('what a late answer and the sheet must not undo', () => {
+  it('keeps the numbers that arrived while the sheet was open', () => {
+    const opened = startFromWorkout(workout, '1 · Bench', 'p1', [], now)
+    const set = opened.exercises[0].sets[1]
+    const stale = { kind: set.kind, weight: set.weight, reps: set.reps, rpe: 8, note: '' }
+    const filled = addLasts(opened, lastsToAsk(opened).map(refKey), lasts)
+    const s = saveSet(filled, set.key, stale)
+    expect(s.exercises[0].sets[1]).toMatchObject({ weight: filled.exercises[0].sets[1].weight, ghost: true, rpe: 8 })
+  })
+
+  it('keeps a repeated warm-up when the latest session had none', () => {
+    const repeat = startFromPast({
+      focus: null,
+      exercises: [{ ...named('Squat'), notes: null, warmup_sets: [{ number: 1, weight_kg: 60, rep_count: 5 }], sets: [] }],
+    } as never, now)
+    const answer = [{ ...lasts[0], ...named('Squat'), warmup_sets: [] }]
+    expect(addLasts(repeat, [refKey(named('Squat'))], answer).exercises[0].sets[0]).toMatchObject({ weight: '60', reps: '5' })
+  })
+})
+
+describe('the box a set still needs', () => {
+  const set = (patch: object) => ({ ...addExercise(startBlank(now)).session.exercises[0].sets[0], ...patch })
+
+  it('goes by what the exercise measures', () => {
+    expect(missingBox(set({}), ['weight', 'reps'])).toBe('weight')
+    expect(missingBox(set({ weight: '0' }), ['weight', 'reps'])).toBe('reps')
+    expect(missingBox(set({}), ['reps'])).toBe('reps')
+    expect(missingBox(set({}), ['time'])).toBeNull()
+    expect(missingBox(set({}), [])).toBeNull()
+  })
+
+  it('lets a warm-up go without reps, not without its weight', () => {
+    expect(missingBox(set({ kind: 'warmup', weight: '20' }), ['weight', 'reps'])).toBeNull()
+    expect(missingBox(set({ kind: 'warmup', reps: '5' }), ['weight', 'reps'])).toBe('weight')
   })
 })
