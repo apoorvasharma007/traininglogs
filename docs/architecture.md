@@ -48,8 +48,9 @@ entry to Log from Notes.
 
 The Session screen keeps the session on the phone. At Finish it goes into the outbox (IndexedDB,
 `frontend/src/lib/store.ts`), which sends it with `POST /sessions` when the server can be reached.
-`ingest/manual.py` saves it with an input of kind `manual` and no confirmation card. A session the
-server refuses is set apart so it doesn't hold back the others.
+`ingest/manual.py` saves it with an input of kind `manual` and no confirmation card. A session stays
+in the outbox until the server has it, is retried every minute and when the app comes back into view,
+and never holds back the others. The server logs which fields made it refuse one.
 
 ## Programs and progress
 

@@ -233,6 +233,8 @@ export function toggleDone(s: LiveSession, setKey: string): LiveSession {
 /** A value typed into a set's weight or reps box. The set stops being last time's suggestion:
  * the other value stays, now as the person's own. */
 export function setValue(s: LiveSession, setKey: string, field: 'weight' | 'reps', value: string): LiveSession {
+  // A keystroke that would make a number the server can't store isn't taken.
+  if (!(field === 'reps' ? /^\d{0,4}$/ : /^\d{0,4}(\.\d*)?$/).test(value)) return s
   return {
     ...s,
     exercises: s.exercises.map((e) => {
@@ -474,8 +476,11 @@ export function newMovement(): LiveMovement {
 
 // ---- Finish ----
 
+/** A new exercise with no name picked yet. It shows no sets: they couldn't be saved. */
+export const unpicked = (e: LiveExercise) => e.naming && !refKey(e)
+
 export function counts(s: LiveSession): { done: number; total: number } {
-  const sets = s.exercises.flatMap((e) => e.sets)
+  const sets = s.exercises.filter((e) => !unpicked(e)).flatMap((e) => e.sets)
   return { done: sets.filter((x) => x.done).length, total: sets.length }
 }
 

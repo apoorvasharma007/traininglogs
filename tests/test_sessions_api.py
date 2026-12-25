@@ -239,3 +239,37 @@ class TestLastExercises:
 
     def test_nothing_asked_is_an_empty_list(self, client) -> None:
         assert client.get("/exercises/last", headers=HEADERS).json() == []
+
+
+def test_a_session_of_a_workout_removed_meanwhile_is_still_saved(client, conn) -> None:
+    program_id = client.post("/programs", headers=HEADERS, json={"name": "P"}).json()["id"]
+    program = client.post(f"/programs/{program_id}/workouts", headers=HEADERS, json={"name": "Day"}).json()
+    workout_id = program["workouts"][0]["id"]
+    assert client.delete(f"/workouts/{workout_id}", headers=HEADERS).status_code < 300
+    response = client.post("/sessions", headers=HEADERS, json=body(conn, program_workout_id=workout_id))
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize("movement", [{"name": "Row", "reps": 2000}, {"name": "Walk", "reps": 0},
+                                      {"name": "Hang", "duration_seconds": 0}])
+def test_any_warmup_amount_the_app_can_send_is_saved(client, conn, movement) -> None:
+    assert client.post("/sessions", headers=HEADERS, json=body(conn, warmup=[movement])).status_code == 201
+
+
+@pytest.mark.parametrize("sets", [{"weight_kg": 100, "reps": 10**12}, {"weight_kg": 1e308, "reps": 5}])
+def test_an_absurd_number_is_refused_with_a_reason_not_a_crash(client, conn, sets) -> None:
+    exercises = [{**exercise_ref(conn, SQUAT), "sets": [sets]}]
+    assert client.post("/sessions", headers=HEADERS, json=body(conn, exercises=exercises)).status_code == 422
+
+
+def test_an_invisible_character_in_a_note_is_dropped(client, conn) -> None:
+    exercises = [{**exercise_ref(conn, SQUAT), "notes": "a\u0000b", "sets": [{"weight_kg": 1, "reps": 1}]}]
+    response = client.post("/sessions", headers=HEADERS, json=body(conn, exercises=exercises))
+    assert response.status_code == 201
+    assert get_session(conn, USER_A, response.json()["session_id"])["exercises"][0]["notes"] == "ab"
+
+
+def test_a_refused_session_leaves_its_reason_in_the_logs(client, conn, caplog) -> None:
+    sent = body(conn, exercises=[{**exercise_ref(conn, SQUAT), "sets": [{"weight_kg": 1, "reps": 5.5}]}])
+    assert client.post("/sessions", headers=HEADERS, json=sent).status_code == 422
+    assert sent["client_id"] in caplog.text and "exercises.0.sets.0.reps" in caplog.text

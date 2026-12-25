@@ -321,3 +321,18 @@ describe("an ad-hoc session's name", () => {
     expect(liveTitle(startFromWorkout(workout, 'Bench', 'p1', lasts, now))).toBe('Bench')
   })
 })
+
+describe('what a set box accepts', () => {
+  const typed = (field: 'weight' | 'reps', value: string) => {
+    const { session } = addExercise(startBlank(new Date(2026, 9, 4)))
+    return setValue(session, session.exercises[0].sets[0].key, field, value).exercises[0].sets[0][field]
+  }
+
+  it.each([['reps', '12'], ['weight', '102.5'], ['weight', '']] as const)('%s takes %j', (field, value) => {
+    expect(typed(field, value)).toBe(value)
+  })
+
+  it.each([['reps', '5.5'], ['reps', '-1'], ['reps', '100000'], ['weight', '-5'], ['weight', '1e9']] as const)('%s refuses %j', (field, value) => {
+    expect(typed(field, value)).toBe('')
+  })
+})

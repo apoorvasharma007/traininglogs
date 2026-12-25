@@ -48,7 +48,11 @@ export default function Done() {
           ) : (
             <>
               <p className="font-semibold">Waiting to Send</p>
-              <p className="text-muted-foreground">No connection. It's saved on this phone and sends once you're online. Deleting the app before then loses it.</p>
+              <p className="text-muted-foreground">
+                {outbox.lastError
+                  ? 'Saved on this phone. Not synced yet.'
+                  : "No connection. It's saved on this phone and sends once you're online. Deleting the app before then loses it."}
+              </p>
             </>
           )
         ) : (

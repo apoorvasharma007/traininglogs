@@ -1,3 +1,4 @@
+import logging
 import os
 import threading
 import time
@@ -11,6 +12,8 @@ from uuid import UUID
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Response
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -142,6 +145,9 @@ def _user(conn=Depends(_db), token: str = Depends(bearer)) -> str:
     return user_for(conn, verify(token))
 
 
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     missing = [name for name in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY") if not os.environ.get(name)]
@@ -176,9 +182,20 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, error: RequestValidationError):
+    """FastAPI's usual answer, after logging which fields were wrong (never their values), so a
+    workout a phone can't send can be traced and fixed."""
+    fields = ", ".join(f"{'.'.join(str(p) for p in e['loc'][1:])} {e['type']}" for e in error.errors())
+    client_id = error.body.get("client_id") if isinstance(error.body, dict) else None
+    logger.warning("refused %s %s client_id=%r: %s", request.method, request.url.path, client_id, fields)
+    return await request_validation_exception_handler(request, error)
+
+
 @app.exception_handler(UnknownExercise)
 def unknown_exercise(request, error: UnknownExercise):
     """Any save that names an exercise by an id that isn't the library's or the person's."""
+    logger.warning("refused %s %s: %s", request.method, request.url.path, error)
     return JSONResponse(status_code=422, content={"detail": str(error)})
 
 
@@ -210,11 +227,12 @@ def list_sessions(
 NO_WORKOUT = "That workout doesn't exist or was removed."
 
 
-def _check_workout(conn, user: str, workout_id: str | None) -> None:
+def _check_workout(conn, user: str, workout_id: str | None, removed: bool = False) -> None:
     """422 when a request names a workout the person doesn't have."""
     from traininglogs.db.programs import workout_program_id
 
-    if workout_id is not None and (not _is_id(workout_id) or workout_program_id(conn, user, workout_id) is None):
+    if workout_id is not None and (not _is_id(workout_id) or workout_program_id(conn, user, workout_id, removed) is None):
+        logger.warning("refused a save: no workout %r", workout_id)
         raise HTTPException(status_code=422, detail=NO_WORKOUT)
 
 
@@ -225,7 +243,8 @@ def save_session(body: ManualSessionIn, response: Response, conn=Depends(_db), u
     from traininglogs.ingest.confirm import AlreadySaved
     from traininglogs.ingest.manual import save_manual_session
 
-    _check_workout(conn, user, body.program_workout_id)
+    # A session already logged is kept even if its workout was removed meanwhile.
+    _check_workout(conn, user, body.program_workout_id, removed=True)
     try:
         session_id, created = save_manual_session(conn, user, body.model_dump(mode="json"))
     except AlreadySaved:

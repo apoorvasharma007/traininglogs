@@ -2,6 +2,7 @@ import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react'
 import { Route, Switch, useLocation } from 'wouter'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loading } from '@/components/QueryStatus'
+import ScreenError from '@/components/ScreenError'
 import TabBar from '@/components/TabBar'
 import { useIsEditing } from '@/lib/editing'
 import { useSignedIn } from '@/lib/auth'
@@ -31,8 +32,13 @@ const Lift = lazy(() => import('@/screens/Lift'))
 const SessionView = lazy(() => import('@/screens/SessionView'))
 const LogFromNotes = lazy(() => import('@/screens/LogFromNotes'))
 const Review = lazy(() => import('@/screens/review/Review'))
-const Session = lazy(() => import('@/screens/session/Session'))
-const Done = lazy(() => import('@/screens/session/Done'))
+// Fetched ahead too: a workout is logged and finished where there may be no signal.
+const workoutScreens = {
+  session: () => import('@/screens/session/Session'),
+  done: () => import('@/screens/session/Done'),
+}
+const Session = lazy(workoutScreens.session)
+const Done = lazy(workoutScreens.done)
 
 export default function App() {
   const [location] = useLocation()
@@ -45,7 +51,7 @@ export default function App() {
   useEffect(() => startOutbox(), [])
 
   useEffect(() => {
-    const id = setTimeout(() => Object.values(tabs).forEach((load) => load()), 1500)
+    const id = setTimeout(() => Object.values({ ...tabs, ...workoutScreens }).forEach((load) => load().catch(() => undefined)), 1500)
     return () => clearTimeout(id)
   }, [])
 
@@ -82,6 +88,7 @@ export default function App() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <main className="flex-1 px-4 pt-[env(safe-area-inset-top)] pb-28">
+        <ScreenError key={location}>
         <Suspense fallback={<Loading />}>
           <div key={location} className="screen-in" style={{ '--screen-from': `${enter}px` } as CSSProperties}>
           <Switch>
@@ -102,6 +109,7 @@ export default function App() {
           </Switch>
           </div>
         </Suspense>
+        </ScreenError>
       </main>
       {showTabs && <TabBar />}
     </div>

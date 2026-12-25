@@ -60,7 +60,7 @@ def to_extract(session: dict[str, Any], names: list[str]) -> TrainingLogLLMExtra
 
 def _movements(items: list[dict] | None) -> list[dict] | None:
     return [
-        {"number": n, "name": m["name"], "reps": m.get("reps"), "duration_seconds": m.get("duration_seconds"),
+        {"number": n, "name": m["name"], "reps": m.get("reps") or None, "duration_seconds": m.get("duration_seconds") or None,
          "notes": m.get("notes") or None}
         for n, m in enumerate(items or [], start=1)
     ] or None

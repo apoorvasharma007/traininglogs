@@ -157,10 +157,14 @@ export async function accessToken(): Promise<string | null> {
       setSession(renewed)
       return renewed.access_token
     } catch (e) {
-      // Offline: send the old pass; the server says if it's run out. Refused: signed out.
-      if (e instanceof AuthError && e.status === 0) return now.access_token
-      setSession(null)
-      return null
+      // Only a refusal signs out. Anything else (offline, a server error, too many tries) may
+      // pass, and an expired pass isn't sent: the server would refuse it and sign the person out.
+      if (e instanceof AuthError && [400, 401, 403].includes(e.status)) {
+        setSession(null)
+        return null
+      }
+      if (now.expires_at > Date.now()) return now.access_token
+      throw new ShownError("Couldn't renew your sign-in. Check your connection and try again.")
     } finally {
       renewing = null
     }

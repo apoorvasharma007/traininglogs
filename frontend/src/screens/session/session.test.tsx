@@ -205,6 +205,18 @@ describe('Session', () => {
     expect(queued).toHaveLength(1)
   })
 
+  it('offers no sets on a new exercise until its name is picked', async () => {
+    await saveSession(startBlank(new Date(2026, 9, 4, 10, 0)))
+    fakeApi({ 'GET /programs': [], 'GET /exercises': { library: [{ id: 'id-squat', name: 'Squat', other_names: [] }], mine: [] } })
+    renderApp('/session')
+    await userEvent.click(await screen.findByRole('button', { name: '+ Exercise' }))
+    await screen.findByRole('combobox', { name: 'Exercise name' })
+    expect(screen.queryByRole('button', { name: 'Set 1 done' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Set' })).not.toBeInTheDocument()
+    await userEvent.type(screen.getByRole('combobox', { name: 'Exercise name' }), 'Squat{Enter}')
+    expect(await screen.findByRole('button', { name: 'Set 1 done' })).toBeInTheDocument()
+  })
+
   it('says so, and keeps the session, when the phone cannot store the finished session', async () => {
     await seed()
     fakeApi({ 'GET /programs': [] })

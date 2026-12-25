@@ -6,7 +6,7 @@ import EffortBars from '@/components/EffortBars'
 import ExercisePicker from '@/components/ExercisePicker'
 import NoteBox from '@/components/NoteBox'
 import NumberBox from '@/components/NumberBox'
-import type { LiveExercise, LiveSet } from '@/lib/session'
+import { type LiveExercise, type LiveSet, unpicked } from '@/lib/session'
 import type { NamedExercise } from '@/lib/types'
 import ColumnHead from '@/components/ColumnHead'
 import { BTN } from '@/lib/ui'
@@ -94,10 +94,12 @@ export default function ExerciseCard({
             )}
           </div>
           <div className="flex shrink-0">
-            <button type="button" onClick={onToggleCollapsed} aria-expanded aria-label={`Hide sets of ${e.name || 'exercise'}`}
-              className="flex size-11 items-center justify-center text-muted-foreground">
-              <Chevron open size={22} />
-            </button>
+            {!unpicked(e) && (
+              <button type="button" onClick={onToggleCollapsed} aria-expanded aria-label={`Hide sets of ${e.name || 'exercise'}`}
+                className="flex size-11 items-center justify-center text-muted-foreground">
+                <Chevron open size={22} />
+              </button>
+            )}
             <button type="button" aria-label={`Options for ${e.name || 'new exercise'}`} onClick={onMenu}
               className="flex size-11 items-center justify-center text-muted-foreground">
               <Ellipsis size={22} aria-hidden />
@@ -107,7 +109,7 @@ export default function ExerciseCard({
       )}
 
       <AnimatePresence initial={false}>
-        {!collapsed && (
+        {!collapsed && !unpicked(e) && (
           <motion.div key="sets" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
             {(e.noteOpen || e.note) && (
