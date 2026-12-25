@@ -1,0 +1,1 @@
+- The app opens with no signal, and shows the session you were logging.
