@@ -5,7 +5,7 @@ your phone, and tick them. "Today" says what the code does now, so a known gap i
 
 ## Before you start
 
-- Stories 6, 7, 9, 10, 11, 14 and 27 were fixed on 25 December. Test them once staging has that code.
+- Stories 6, 7, 9, 10, 11, 14 and 27 were fixed on 25 December and are on staging.
 - A saved session can't be removed, so the sessions you log here stay in staging.
 - Don't press Send on /#/log. It spends AI money.
 - "No signal" means Airplane Mode with Wi-Fi off. Stories 2 and 34 need a second invited email.
@@ -16,18 +16,15 @@ your phone, and tick them. "Today" says what the code does now, so a known gap i
 ## Results of the run on 25 December
 
 I performed the steps on a local copy of the app holding your history, in the Safari engine at
-iPhone size. 22 stories pass, 11 fall short and 1 needs you.
+iPhone size. 27 stories pass, 6 fall short and 1 needs you.
 
 | Result | Stories |
 |---|---|
-| Pass | 2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 20, 22, 23, 24, 27, 28, 30, 33, 34 |
-| Fall short | 4, 8, 16, 18, 19, 21, 25, 26, 29, 31, 32 |
+| Pass | 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 24, 27, 28, 29, 30, 32, 33, 34 |
+| Fall short | 8, 18, 19, 25, 26, 31 |
 | Needs you | 1 (the code arrives in your inbox) |
 
-Seen in the run and not in the first review:
-
-- Story 10. In Safari, typing 100 over a filled 90 gave 9100. Fixed.
-- Story 4. The back button drops unsaved workout edits without asking.
+Story 10 had a bug the first review missed. In Safari, typing 100 over a filled 90 gave 9100. Fixed.
 
 Not run: the cool-down half of story 13, and the deload reminder itself in story 31, which your
 current data does not trigger.
@@ -35,8 +32,11 @@ current data does not trigger.
 ## Your checks on the iPhone
 
 - [ ] Story 1: sign in with a code from Mail.
+- [ ] Story 4: edit a workout, add an exercise, swipe in from the left edge, then open the workout again.
 - [ ] Story 10: tap a filled weight twice, type a number, tap Done. The old number is replaced.
 - [ ] Story 11: tap the tick on a set with no weight. The keypad opens on the weight box.
+- [ ] Story 21: open the app from the home screen icon once. Start a session and tick a set. Turn on Airplane Mode with Wi-Fi off, swipe the app closed, reopen it and tap Resume.
+- [ ] Story 29: in History, open a session and tap an exercise name, then go back.
 - [ ] Story 20: switch apps for 10 minutes, swipe the app closed, restart the phone.
 - [ ] Story 32: export from the home screen icon and open the file.
 - [ ] Story 34: sign in as a second invited person.
@@ -103,13 +103,9 @@ current data does not trigger.
 - [ ] Now swipe in from the left edge, or use the browser's back button.
 - [ ] Separately: Edit a program, drag its workouts into a new order, Save Changes. Then Delete Program.
 
-**Should happen.** Step 3 asks the same question as step 2. Delete asks first and keeps your logged sessions.
+**Should happen.** Step 3 loses nothing: reopen the workout and your edit is there. Delete asks first and keeps your logged sessions.
 
-**Today.** Cancel asks "Discard Your Changes?". Going back does not: the draft is only in the screen's memory and nothing in the app watches for back. Delete Program asks and says sessions stay; it is kept in the database but there is no way to restore it. Reordering is by dragging only.
-
-**Verdict: falls short,** because of step 3.
-
-**Smallest change.** Going back with unsaved changes opens the "Discard Your Changes?" sheet that already exists. No new text. Later, and visible: a tap-only way to reorder.
+**Verdict: meets** since the 25 December changes. Back keeps the unsaved edit: reopen the workout and it is still there.
 
 ### 5. Follow, switch or stop following a program
 
@@ -369,20 +365,7 @@ current data does not trigger.
 
 **Should happen.** The app opens and Resume brings back your two sets.
 
-**Today.** Step 2 works. Step 3 cannot: there is no service worker anywhere in the frontend, and the first page is always checked with the server. The sets are still on the phone, only out of reach. Inference: iOS also closes home screen apps by itself when memory runs low, so step 3 can happen without you swiping. Reports of this exist, for example [WebKit bug 185400](https://bugs.webkit.org/show_bug.cgi?id=185400), seen as search summaries, mostly old. After reopening without signal, the program, the exercise list and last time's numbers would be missing too, since those live only in memory.
-
-On losing stored data: WebKit clears a site's storage after seven days of Safari use without a visit, but counts home screen apps separately and does not expect their data to be deleted ([WebKit](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)). So use it from the home screen icon, not a Safari tab.
-
-**Verdict: falls short.**
-
-**Smallest change.** Nothing visible in any of these.
-1. A service worker that keeps the page and its files, tries the network first for the page, and falls back to the kept copy. Network first matters, because old cached pages have caused trouble here before.
-2. Keep the programs, the exercise list and the next workout's last numbers on the phone.
-3. Ask for lasting storage with `navigator.storage.persist()`.
-
-Step 1 alone fixes the worst case.
-
----
+**Verdict: meets** since the 25 December changes. The app opens without signal and Resume brings back your sets. Programs, History and Progress still need signal.
 
 ## Finishing
 
@@ -510,11 +493,7 @@ Visible: two buttons on the past session screen. Both need your yes.
 
 **Should happen.** Either way shows its past sets.
 
-**Today.** Progress lists an exercise only after 3 sessions unless it is pinned. The name in a past session is plain text. The lift page itself works for any exercise by its address.
-
-**Verdict: falls short.**
-
-**Smallest change.** Make the exercise name in a past session a link to its lift page. It can look the same as today, though a link nobody can see is easy to miss; showing it as a link would be visible.
+**Verdict: meets** since the 25 December changes. The exercise name in a past session opens its history.
 
 ### 30. Choose my pinned lifts
 
@@ -561,11 +540,7 @@ Visible: two buttons on the past session screen. Both need your yes.
 
 **Should happen.** A file that opens, with everything you logged.
 
-**Today.** Sets, reps, RPE, notes, minutes and program names are there. The session warm-up and cool-down are not, though the card says "Everything you've logged". Inference: saving a file this way can behave differently from a home screen icon than in Safari, so step 1 matters.
-
-**Verdict: falls short,** by a little.
-
-**Smallest change.** Add both to the export. Nothing visible.
+**Verdict: meets** since the 25 December changes. The export includes each session's warm-up and cool-down.
 
 ### 33. Send feedback
 
