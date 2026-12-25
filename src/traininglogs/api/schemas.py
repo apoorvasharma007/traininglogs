@@ -350,7 +350,7 @@ class Movement(BaseModel):
     """A warm-up or cool-down movement: reps, a duration, or neither ("easy walk")."""
 
     name: str = Field(min_length=1)
-    reps: Optional[int] = Field(default=None, ge=0, le=1000)
+    reps: Optional[int] = Field(default=None, ge=0, le=100000)  # metres too
     duration_seconds: Optional[int] = Field(default=None, ge=0, le=86400)
 
     @model_validator(mode="after")

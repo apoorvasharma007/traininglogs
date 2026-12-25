@@ -1,7 +1,12 @@
 """Every test signs its passes with the key in signed_in.py, and has users A and B in the test DB."""
 from __future__ import annotations
 
+import os
+
 import pytest
+
+# Before anything loads .env: a test run must never post to the real Discord channel.
+os.environ["DISCORD_WEBHOOK_URL"] = ""
 
 from signed_in import _KEY, TEST_DB_URL, USER_A, USER_A_AUTH, USER_B, USER_B_AUTH
 

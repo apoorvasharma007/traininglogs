@@ -317,12 +317,13 @@ def add_workout(conn: Connection, user_id: str, program_id: str, name: str | Non
     return workout_id if added else None
 
 
-def workout_program_id(conn: Connection, user_id: str, workout_id: str) -> str | None:
-    """The program a workout belongs to, if the person has that workout and it isn't archived."""
+def workout_program_id(conn: Connection, user_id: str, workout_id: str, removed: bool = False) -> str | None:
+    """The program a workout belongs to, if the person has that workout. A removed (archived) one
+    counts only with `removed`."""
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT program_id::text FROM program_workouts WHERE user_id = %s AND id = %s AND archived_at IS NULL",
-            (user_id, workout_id),
+            "SELECT program_id::text FROM program_workouts WHERE user_id = %s AND id = %s AND (archived_at IS NULL OR %s)",
+            (user_id, workout_id, removed),
         )
         row = cur.fetchone()
     return row[0] if row else None

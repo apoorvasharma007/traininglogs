@@ -2,7 +2,7 @@
 // finished sessions waiting to be sent. Survives reloads, closing the browser and restarts.
 // Each person's are kept under their email, so someone else signing in on this phone never sees
 // them or sends them as their own.
-import { del, get, set } from 'idb-keyval'
+import { del, get, set, update } from 'idb-keyval'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { api, ApiError } from '@/lib/api'
 import { signedInEmail } from '@/lib/auth'
@@ -12,9 +12,10 @@ import type { LiveSession, SessionRequest } from '@/lib/session'
 const CURRENT = 'session-in-progress'
 const SEND_TIMEOUT_MS = 20_000
 const OUTBOX = 'sessions-to-send'
+// Where earlier versions set refused sessions apart; they're queued again.
 const REFUSED = 'sessions-refused'
-// 4xx that say "try again" or "sign in", not "this session is invalid".
-const RETRYABLE_4XX = [401, 408, 429]
+// Answers that would be the same for any session, so there's no point trying the next one.
+const SERVER_UNAVAILABLE = [401, 408, 429, 502, 503, 504]
 const mine = (key: string) => `${key}:${signedInEmail()}`
 
 export async function loadSession(): Promise<LiveSession | null> {
@@ -44,6 +45,7 @@ export function useLiveSession() {
 
 // ---- the outbox: finished sessions until the server has them ----
 
+// lastError is the server's own answer; null when it couldn't be reached at all.
 type Outbox = { pending: SessionRequest[]; sending: boolean; lastError: string | null }
 let outbox: Outbox = { pending: [], sending: false, lastError: null }
 const listeners = new Set<() => void>()
@@ -57,37 +59,53 @@ async function readOutbox(): Promise<SessionRequest[]> {
   return (await get<SessionRequest[]>(mine(OUTBOX))) ?? []
 }
 
-export async function enqueue(request: SessionRequest): Promise<void> {
-  const pending = (await readOutbox()).filter((r) => r.client_id !== request.client_id)
-  pending.push(request)
-  await set(mine(OUTBOX), pending)
-  publish({ pending })
+// Changed in one transaction each time, so a session added while another is being removed is kept.
+async function changeOutbox(change: (pending: SessionRequest[]) => SessionRequest[]): Promise<SessionRequest[]> {
+  let pending: SessionRequest[] = []
+  await update<SessionRequest[]>(mine(OUTBOX), (kept) => (pending = change(kept ?? [])))
+  return pending
 }
 
-/** Sends every waiting session, oldest first. Stops at the first failure and keeps the rest. */
+export async function enqueue(request: SessionRequest): Promise<void> {
+  publish({ pending: await changeOutbox((all) => [...all.filter((r) => r.client_id !== request.client_id), request]) })
+}
+
+/**
+ * Sends every waiting session, oldest first, including any queued while it runs. A session leaves
+ * the phone only once the server has it: one it refuses or fails on stays, and the rest still go.
+ */
 export async function flush(): Promise<void> {
   // Signed out: nothing is sent until the owner signs in again.
   if (outbox.sending || !signedInEmail()) return
-  publish({ sending: true, pending: await readOutbox() })
+  publish({ sending: true })
+  const tried = new Set<string>()
+  let failure: string | null = null
   try {
-    for (const request of [...outbox.pending]) {
-      // A send that hangs counts as failed after 20 s, so later retries aren't blocked behind it.
+    for (const old of (await get<SessionRequest[]>(mine(REFUSED))) ?? []) await enqueue(old)
+    await del(mine(REFUSED))
+    for (;;) {
+      const pending = await readOutbox()
+      publish({ pending })
+      const request = pending.find((r) => !tried.has(r.client_id))
+      if (!request) break
+      tried.add(request.client_id)
       try {
+        // A send that hangs counts as failed after 20 s, so later retries aren't blocked behind it.
         await api('/sessions', { method: 'POST', body: request, timeoutMs: SEND_TIMEOUT_MS })
       } catch (e) {
-        // The server read it and said no, so resending can't help. Keep it on the phone, apart,
-        // and carry on: it must not hold back the sessions behind it.
-        if (!(e instanceof ApiError) || e.status >= 500 || RETRYABLE_4XX.includes(e.status)) throw e
-        await set(mine(REFUSED), [...((await get<SessionRequest[]>(mine(REFUSED))) ?? []), request])
+        // 409: the server already has this session.
+        if (!(e instanceof ApiError && e.status === 409)) {
+          if (!(e instanceof ApiError) || SERVER_UNAVAILABLE.includes(e.status)) throw e
+          failure ??= errorText(e)
+          continue
+        }
       }
-      const pending = (await readOutbox()).filter((r) => r.client_id !== request.client_id)
-      await set(mine(OUTBOX), pending)
-      publish({ pending, lastError: null })
+      publish({ pending: await changeOutbox((all) => all.filter((r) => r.client_id !== request.client_id)) })
     }
   } catch (e) {
-    publish({ lastError: errorText(e, "Couldn't send. It will try again.") })
+    if (e instanceof ApiError) failure = errorText(e)
   } finally {
-    publish({ sending: false })
+    publish({ sending: false, lastError: failure })
   }
 }
 

@@ -205,6 +205,24 @@ describe('Session', () => {
     expect(queued).toHaveLength(1)
   })
 
+  it('will not finish while ticked sets sit on an exercise not picked from the list', async () => {
+    const live = startBlank(new Date(2026, 9, 4, 10, 0))
+    const seeded = startFromWorkout(workout, '1 · Bench', 'p1', lasts, new Date(2026, 9, 4, 10, 0))
+    const typed = { ...seeded.exercises[0], key: 'typed', name: 'Sled Push', library_exercise_id: null, custom_exercise_id: null,
+      sets: seeded.exercises[0].sets.map((x) => ({ ...x, key: `typed-${x.key}` })) }
+    await saveSession({ ...live, exercises: [seeded.exercises[0], typed] })
+    fakeApi({ 'GET /programs': [] })
+    renderApp('/session')
+    for (const tick of await screen.findAllByRole('button', { name: 'Set 1 done' })) {
+      await userEvent.click(tick)
+      await skipEffort()
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save Session' }))
+    expect(await screen.findByText('Pick "Sled Push" from the list, then save.')).toBeInTheDocument()
+    expect(await get('sessions-to-send:a@example.com')).toBeUndefined()
+  })
+
   it('says so, and keeps the session, when the phone cannot store the finished session', async () => {
     await seed()
     fakeApi({ 'GET /programs': [] })

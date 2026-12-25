@@ -39,6 +39,9 @@ export async function startSession(
           await lastTimes(from.workout.exercises.flatMap((e) => [e, ...e.alternatives])),
           now,
         )
+  // One may have been started while last time's values were loading.
+  const meanwhile = await loadSession()
+  if (meanwhile) return meanwhile
   await saveSession(session)
   return session
 }

@@ -58,13 +58,15 @@ describe('Train', () => {
       lastCalls += 1
       return new Promise<Response>((r) => { answer = r })
     }) as typeof fetch
-    renderApp('/')
+    const location = renderApp('/')
     await userEvent.click(await screen.findByRole('button', { name: 'Start Workout' }))
     const button = await screen.findByRole('button', { name: 'Starting…' })
     expect(button).toBeDisabled()
     await userEvent.click(button)
     expect(lastCalls).toBe(1)
     answer(new Response('[]', { status: 200 }))
+    // Let the start finish, so it doesn't save into the next test.
+    await waitFor(() => expect(location.history.at(-1)).toBe('/session'))
   })
 
   it('lists the first 4 exercises and counts the rest', async () => {

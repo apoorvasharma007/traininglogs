@@ -210,11 +210,11 @@ def list_sessions(
 NO_WORKOUT = "That workout doesn't exist or was removed."
 
 
-def _check_workout(conn, user: str, workout_id: str | None) -> None:
+def _check_workout(conn, user: str, workout_id: str | None, removed: bool = False) -> None:
     """422 when a request names a workout the person doesn't have."""
     from traininglogs.db.programs import workout_program_id
 
-    if workout_id is not None and (not _is_id(workout_id) or workout_program_id(conn, user, workout_id) is None):
+    if workout_id is not None and (not _is_id(workout_id) or workout_program_id(conn, user, workout_id, removed) is None):
         raise HTTPException(status_code=422, detail=NO_WORKOUT)
 
 
@@ -225,7 +225,8 @@ def save_session(body: ManualSessionIn, response: Response, conn=Depends(_db), u
     from traininglogs.ingest.confirm import AlreadySaved
     from traininglogs.ingest.manual import save_manual_session
 
-    _check_workout(conn, user, body.program_workout_id)
+    # A session already logged is kept even if its workout was removed meanwhile.
+    _check_workout(conn, user, body.program_workout_id, removed=True)
     try:
         session_id, created = save_manual_session(conn, user, body.model_dump(mode="json"))
     except AlreadySaved:

@@ -239,3 +239,18 @@ class TestLastExercises:
 
     def test_nothing_asked_is_an_empty_list(self, client) -> None:
         assert client.get("/exercises/last", headers=HEADERS).json() == []
+
+
+def test_a_session_of_a_workout_removed_meanwhile_is_still_saved(client, conn) -> None:
+    program_id = client.post("/programs", headers=HEADERS, json={"name": "P"}).json()["id"]
+    program = client.post(f"/programs/{program_id}/workouts", headers=HEADERS, json={"name": "Day"}).json()
+    workout_id = program["workouts"][0]["id"]
+    assert client.delete(f"/workouts/{workout_id}", headers=HEADERS).status_code < 300
+    response = client.post("/sessions", headers=HEADERS, json=body(conn, program_workout_id=workout_id))
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize("movement", [{"name": "Row", "reps": 2000}, {"name": "Walk", "reps": 0},
+                                      {"name": "Hang", "duration_seconds": 0}])
+def test_any_warmup_amount_the_app_can_send_is_saved(client, conn, movement) -> None:
+    assert client.post("/sessions", headers=HEADERS, json=body(conn, warmup=[movement])).status_code == 201

@@ -1,4 +1,4 @@
-import { get } from 'idb-keyval'
+import { clear, get, set } from 'idb-keyval'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionRequest } from '@/lib/session'
 
@@ -12,6 +12,7 @@ const session = (id: string) => ({ client_id: id }) as SessionRequest
 describe('outbox', () => {
   // The test setup already loaded the real store, so load a fresh one that sees the mocks.
   beforeEach(async () => {
+    await clear()
     sent.mockReset()
     vi.resetModules()
     vi.doMock('@/lib/api', async (original) => ({
@@ -23,7 +24,7 @@ describe('outbox', () => {
     ;({ enqueue, flush } = await import('@/lib/store'))
   })
 
-  it('sets a refused session aside and still sends the ones behind it', async () => {
+  it('keeps a refused session in the queue and still sends the ones behind it', async () => {
     sent.mockImplementation(async (_path: string, body: SessionRequest) => {
       if (body.client_id === 'bad') throw new ApiError(422, 'No')
     })
@@ -31,8 +32,39 @@ describe('outbox', () => {
     await enqueue(session('good'))
     await flush()
     expect(sent.mock.calls.map(([, body]) => body.client_id)).toEqual(['bad', 'good'])
+    expect(await get('sessions-to-send:a@b.c')).toEqual([session('bad')])
+  })
+
+  it('sends a session an earlier version set apart as refused', async () => {
+    await set('sessions-refused:a@b.c', [session('old')])
+    await flush()
+    expect(sent.mock.calls.map(([, body]) => body.client_id)).toEqual(['old'])
+    expect(await get('sessions-refused:a@b.c')).toBeUndefined()
+  })
+
+  it('a server error on one session does not hold back the others', async () => {
+    sent.mockImplementation(async (_path: string, body: SessionRequest) => {
+      if (body.client_id === 'bad') throw new ApiError(500, 'Broken')
+    })
+    await enqueue(session('bad'))
+    await enqueue(session('good'))
+    await flush()
+    expect(await get('sessions-to-send:a@b.c')).toEqual([session('bad')])
+  })
+
+  it('keeps both of two sessions queued at the same moment', async () => {
+    await Promise.all([enqueue(session('one')), enqueue(session('two'))])
+    expect(await get('sessions-to-send:a@b.c')).toHaveLength(2)
+  })
+
+  it('sends a session finished while another is being sent', async () => {
+    sent.mockImplementation(async (_path: string, body: SessionRequest) => {
+      if (body.client_id === 'first') await enqueue(session('second'))
+    })
+    await enqueue(session('first'))
+    await flush()
+    expect(sent.mock.calls.map(([, body]) => body.client_id)).toEqual(['first', 'second'])
     expect(await get('sessions-to-send:a@b.c')).toEqual([])
-    expect(await get('sessions-refused:a@b.c')).toEqual([session('bad')])
   })
 
   it('keeps everything waiting when the server is down', async () => {
