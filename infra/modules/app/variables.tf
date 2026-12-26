@@ -28,6 +28,12 @@ variable "supabase_url" {
   type        = string
 }
 
+variable "public_dashboard_user_id" {
+  description = "users.id of the one person whose dashboard is public at /public/dashboard. Empty turns it off."
+  type        = string
+  default     = ""
+}
+
 variable "memory" {
   description = "Memory per Cloud Run instance."
   type        = string

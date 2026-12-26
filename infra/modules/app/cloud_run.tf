@@ -104,6 +104,15 @@ resource "google_cloud_run_v2_service" "traininglogs" {
           }
         }
       }
+
+      # Whose dashboard anyone may read (GET /public/dashboard). Left out, there is none.
+      dynamic "env" {
+        for_each = var.public_dashboard_user_id == "" ? [] : [var.public_dashboard_user_id]
+        content {
+          name  = "PUBLIC_DASHBOARD_USER_ID"
+          value = env.value
+        }
+      }
     }
   }
 
@@ -119,8 +128,8 @@ resource "google_cloud_run_v2_service" "traininglogs" {
   depends_on = [google_secret_manager_secret_iam_member.app_runtime]
 }
 
-# Anyone may open the URL -- the page itself is public. Every data endpoint still requires a
-# Supabase sign-in pass from SUPABASE_URL's project (api/auth.py).
+# Anyone may open the URL -- the page itself is public. Every data endpoint but
+# /public/dashboard requires a Supabase sign-in pass from SUPABASE_URL's project (api/auth.py).
 resource "google_cloud_run_v2_service_iam_member" "public" {
   project  = var.project_id
   location = google_cloud_run_v2_service.traininglogs.location

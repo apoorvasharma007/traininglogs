@@ -7,7 +7,8 @@ design, with reasons, is `docs/design.html`. Checked against `dev` on 2026-10-21
 
 One container on Google Cloud Run runs a FastAPI server. It serves the API and the built React app
 at `/`. Data lives in Postgres on Supabase. People sign in with Supabase; the server checks the
-sign-in pass on every request and never stores passwords.
+sign-in pass on every request and never stores passwords. Two endpoints need no pass: `/config`,
+which the app reads before sign-in, and `/public/dashboard` (below).
 
 | Folder | What it does |
 |---|---|
@@ -64,6 +65,13 @@ Programs, program workouts and following live in `db/programs.py`, behind `/prog
 followed program's next program workout. The session opens without waiting; the session screen
 then asks for last time's weights (`GET /exercises/last`) for any exercise it hasn't asked about.
 Progress reads sessions through `analytics/` (`/progress/lifts`, `/progress/lift`).
+
+## The public dashboard
+
+`GET /public/dashboard` feeds the dashboard on Apoorva's website: the best of a fixed list of lifts
+(`PUBLIC_LIFTS` in `analytics/public_dashboard.py`) and each session's date and focus. The server's
+`PUBLIC_DASHBOARD_USER_ID` names the one owner; a request can't, and without the setting the answer
+is `404`. The response models refuse any other field. An answer is kept for 5 minutes.
 
 ## Exercises
 

@@ -47,6 +47,7 @@ from traininglogs.api.schemas import (
     ProgramOut,
     ProgramPatch,
     ProgramTemplate,
+    PublicDashboard,
     SessionDetail,
     SessionSaved,
     SessionSummary,
@@ -213,6 +214,39 @@ def public_config():
         "supabase_publishable_key": os.environ["SUPABASE_PUBLISHABLE_KEY"],
         "version": version("traininglogs"),
     }
+
+
+# The public dashboard is worked out at most this often, however many people open it, since every
+# request for it reads all of one person's sets.
+PUBLIC_DASHBOARD_SECONDS = 300
+_public_dashboard: tuple[str, float, PublicDashboard] | None = None  # owner, when, answer
+
+
+def _public_owner() -> str:
+    """The one person whose dashboard is public, from the server's own settings. Nothing in a
+    request can name them or anyone else. Without the setting there is no public dashboard."""
+    owner = os.environ.get("PUBLIC_DASHBOARD_USER_ID", "")
+    if not _is_id(owner):
+        raise HTTPException(status_code=404, detail="Not found")
+    return owner
+
+
+@app.get("/public/dashboard", response_model=PublicDashboard)
+def get_public_dashboard(response: Response, owner: str = Depends(_public_owner), conn=Depends(_db)):
+    """The best lifts and the session dates on Apoorva's website, for anyone, without signing in.
+    Any page may read it: it's public, and the answer is the same for everyone."""
+    global _public_dashboard
+    from traininglogs.analytics.public_dashboard import public_dashboard
+    from traininglogs.db.fetch import get_working_set_rows
+
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Cache-Control"] = f"public, max-age={PUBLIC_DASHBOARD_SECONDS}"
+    now = time.monotonic()
+    kept = _public_dashboard
+    if kept is None or kept[0] != owner or now - kept[1] > PUBLIC_DASHBOARD_SECONDS:
+        answer = public_dashboard(get_working_set_rows(conn, owner), get_sessions(conn, owner))
+        kept = _public_dashboard = (owner, now, PublicDashboard.model_validate(answer))
+    return kept[2]
 
 
 @app.get("/sessions", response_model=list[SessionSummary])

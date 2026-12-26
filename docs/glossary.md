@@ -56,6 +56,7 @@ term to them. Where the app shows a different label, that's noted too. Agreed wi
 | Term | Meaning | In code | Don't say |
 |---|---|---|---|
 | pinned lift | An exercise you pinned on the Progress tab to track its estimated max. | `users.key_lifts`; `/progress/lifts`; `PUT /me/key-lifts`; app label "Key Lifts" | key lift |
+| public dashboard | The page on Apoorva's website with their best lifts and session dates, which anyone can see. | `GET /public/dashboard`; `PUBLIC_LIFTS`; `PUBLIC_DASHBOARD_USER_ID` | |
 | AI call log | One row per paid model call: model, step, tokens, cost. | `ai_call_logs` | `llm_calls`, LLM call |
 | AI usage | Your AI call count and cost for the month. | `GET /me/ai-usage`; `AiUsage` | AI spend, AI cost |
 

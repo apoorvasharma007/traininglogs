@@ -24,6 +24,7 @@ docker compose up -d db_test      # Postgres for the tests, on port 5433
 | `TEST_DATABASE_URL` | the tests | Defaults to the Docker database on port 5433 |
 | `GROQ_API_KEY` | `eval_ab.py` comparing models | Optional |
 | `ALLOWED_ORIGINS` | calling the API from a page on another origin | Optional; the app's own page doesn't need it |
+| `PUBLIC_DASHBOARD_USER_ID` | `/public/dashboard`, the data behind the website's dashboard | Optional: the `users.id` whose training is public. Without it there is no public dashboard. |
 
 Build the app once, then run it. One process serves the API and the app at `http://localhost:8000/`:
 

@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Any, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from traininglogs.agent.card_edits import CardEdit, CardOp
 
@@ -581,3 +581,34 @@ class MyExerciseIn(ExerciseFields):
         if self.equipment != "other":
             self.equipment_other = None
         return self
+
+
+class PublicLift(BaseModel):
+    """One lift's best on the public dashboard. Extra fields are refused, so nothing else can be
+    sent by mistake; the same goes for the two models below."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    best: float = Field(gt=0, description="The heaviest working set in kg, or the most reps for a lift done at bodyweight.")
+    unit: Literal["kg", "reps"]
+    reps: Optional[int] = Field(description="Reps done at the best weight; null when best is reps.")
+    date: date
+    first: Optional[float] = Field(description="The best on the first day it was logged; null until that is beaten.")
+    added: bool = Field(description="The weight was added on top of bodyweight.")
+
+
+class PublicSession(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: date
+    focus: str
+
+
+class PublicDashboard(BaseModel):
+    """Everything the public dashboard shows. Anyone can read it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lifts: list[PublicLift]
+    workouts: list[PublicSession]
