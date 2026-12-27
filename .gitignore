@@ -7,6 +7,7 @@ src/tests/__pycache__/
 
 .DS_Store
 .env
+.coverage
 *.egg-info/
 
 # Model eval runs and response cache (scripts/eval_ab.py)
@@ -17,9 +18,6 @@ eval_runs/
 
 # The sessions scripts/eval_arms.py scores against
 eval_data/
-
-# Scratch output from the 2026-08-10 3-session regen test; may predate later extraction fixes
-output_training_logs_json_v3.0.0/
 
 # Local prod backups (data, not code)
 backups/

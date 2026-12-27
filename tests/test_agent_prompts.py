@@ -3,7 +3,7 @@
 Prose content, not logic — these catch the kind of silent structural regression a prompt edit
 introduces. The monolithic SYSTEM_PROMPT was deleted on 2026-08-09 with the parser it belonged
 to; the conventions it carried that the live prompts do not are recorded in
-docs/extraction-conventions.md."""
+docs/ai-extraction.md."""
 from __future__ import annotations
 
 from traininglogs.agent.prompts import (

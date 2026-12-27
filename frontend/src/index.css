@@ -4,8 +4,8 @@
 @import '@fontsource-variable/geist-mono';
 
 /* Every colour in the app. Screens use the Tailwind names below (bg-card, text-muted-foreground,
-   ...), never hex values, so changing a colour here changes it everywhere. Values: react-plan.md.
-   `highlight` is the green from the plan (ticked sets, Next, records, the active tab). `accent`,
+   ...), never hex values, so changing a colour here changes it everywhere. The look is locked
+   (.claude/rules/frontend.md). `highlight` is the green (ticked sets, Next, records, the active tab). `accent`,
    `muted`, `popover`, `input` and `ring` are the names shadcn components expect; here they are
    quiet greys, not the green. */
 :root {

@@ -265,7 +265,7 @@ class AnthropicProvider:
         # One record per extract() call -- i.e. per step (segment/shell/worker/correction), not
         # per raw HTTP attempt -- appended in `finally` whether the call ends in success or a
         # raised LLMParserError. ingest/extract.py drains this into the llm_calls table after
-        # assemble() returns (roadmap D4). Never read internally; purely so a caller downstream
+        # assemble() returns. Never read internally; purely so a caller downstream
         # of `text` can see what it cost without threading a logger through every function in
         # between.
         self.calls: list[dict] = []

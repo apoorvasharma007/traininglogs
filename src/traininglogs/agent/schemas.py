@@ -214,7 +214,7 @@ class ExerciseExtract(BaseModel):
     # as null, and a schema that only accepts an array gets the whole tool call rejected for it.
     # On 2026-08-06 that discarded two complete, correct extractions out of 22 exercises —
     # Groq returned `"uncertain_fields": null` and its validator refused the call. Research
-    # finding 5 in extraction-design-principles.md says the same thing more generally: requiring
+    # finding 5 in docs/ai-extraction.md says the same thing more generally: requiring
     # a field that may legitimately be absent makes models behave worse, not better.
     uncertain_fields: Optional[List[str]] = Field(
         default_factory=list,

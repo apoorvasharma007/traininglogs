@@ -1,14 +1,16 @@
 # traininglogs
 
 Rules for working in this repo, for Apoorva and any coding agent. What the app is: `README.md`. How
-it works: `docs/architecture.md` (one page) and `docs/design.html` (in full). The words to use:
-`docs/glossary.md`. Where changes break things: `docs/risk-map.md`.
+it works: `docs/architecture.md` (one page) and `docs/design.html` (in full). Why it's built that way:
+`docs/decisions.md`. The words to use: `docs/glossary.md`. Where changes break things:
+`docs/risk-map.md`.
 
 ## Where to start
 
-- `roadmap.md` is the forward plan. Start at its `▶ Resume here` section.
+- `roadmap.md` is the forward plan and holds only what's open. Start at its `▶ Resume here` section.
 - A task that spans sessions gets its own plan file in the repo root with a `▶ Resume here`
-  section. Finished plans move to `archived/plans/`.
+  section. When it's finished, delete it: a decision that still holds goes to `docs/decisions.md`,
+  work still open to `roadmap.md`, and git history keeps the rest.
 - Rules for one part of the code are in `.claude/rules/` and load when you open matching files.
 - Skills: `/setup` (machine setup, running the app), `/verify` (checking a change), `/release`,
   `/traininglogs-agent` (unattended bug-fix runs).
@@ -24,8 +26,7 @@ it works: `docs/architecture.md` (one page) and `docs/design.html` (in full). Th
 - `DATABASE_URL` in `.env` is production. For local runs use `DATABASE_URL="$TEST_DATABASE_URL"`.
 - **Never write to production without Apoorva's yes in this session.** Show the exact SQL first,
   back up to `backups/`, run it in one transaction, compare row counts before and after, roll back
-  on any surprise. Why: a regeneration once ran against production without pausing for approval
-  (`archived/plans/pre-online-plan.md`).
+  on any surprise. Why: a regeneration once ran against production without pausing for approval.
 - Mark, don't delete: an AI extraction that shouldn't count becomes `status = 'rejected'`. Why:
   deleting an input also deletes its `ai_call_logs` rows (ON DELETE CASCADE), and with them the
   cost history.

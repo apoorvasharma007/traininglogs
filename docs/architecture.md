@@ -1,7 +1,7 @@
 # Architecture
 
 One page for a reader with no memory of the project. Terms are from `docs/glossary.md`; the full
-design, with reasons, is `docs/design.html`. Checked against `dev` on 2026-10-21.
+design is `docs/design.html`, and the reasons are in `docs/decisions.md`. Checked against `dev` on 2026-10-21.
 
 ## The pieces
 
@@ -22,7 +22,7 @@ sign-in pass on every request and never stores passwords.
 | `src/traininglogs/analytics/` | Estimated max, personal records, the Progress view's data. |
 | `src/traininglogs/export/`, `alerts.py` | Export as CSV or JSON; feedback posted to Discord. |
 | `tests/` | pytest, against a real Postgres. `signed_in.py` makes test users A and B. |
-| `scripts/` | Evals (`eval_arms.py`, `eval_ab.py`), the accounts migration, copying prod to a dev database. |
+| `scripts/` | Evals (`eval_arms.py`, `eval_ab.py`), running schema change files, loading the exercise library, copying prod to a dev database, gathering the changelog. |
 | `infra/` | Terraform for Google Cloud: a staging project and a prod project. |
 | `.github/workflows/` | `ci.yml` checks every PR and push; `deploy.yml` ships `dev` to staging and `main` to prod, only when a push changes the app or its infrastructure. |
 
