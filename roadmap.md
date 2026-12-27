@@ -76,7 +76,7 @@ before building it.
 | | Decision |
 |---|---|
 | Rules parser | **Kept** as a backup pipeline. Not deleted. |
-| `output_training_logs_json/` | **Existing 242 files kept and never modified** — they are the eval answer key. Stop *writing* new ones once layer 3 is in Postgres (a third copy of data that lives in two places). |
+| `output_training_logs_json/` | *Changed 2026-12-28: removed from the repo with the notes in `inputs/`; the sessions are in prod.* **Existing 242 files kept and never modified** — they are the eval answer key. Stop *writing* new ones once layer 3 is in Postgres (a third copy of data that lives in two places). |
 | The unilateral defect | **Accepted.** `12.5 x 13 - right did partial range only` → `unilateral_rep_count={right:{full:13}}` is not generically detectable; the confirmation card is the guard. |
 | `mono` at `max_tokens=8192` | **Re-run** (~$0.06) so the split-vs-mono verdict rests on an unconfounded result rather than an inference. |
 | `max_tokens=4096` | **Make configurable** in `providers.py`. Fine for split calls, fatal for monolithic. |
@@ -951,7 +951,7 @@ the card, so new name variants stop appearing.
   by the app and move first: `agent/schemas.py` imports `_parse_failure` and `_parse_quality`
   from `parser/parse.py`, and `ingest/confirm.py` uses `build_session_from_extract` from
   `processor/processor.py`. Move those into the app's own modules, then delete the rest with its
-  tests, suite green before and after. `inputs/` and `output_training_logs_json/` stay as records.
+  tests, suite green before and after. `inputs/` and `output_training_logs_json/` stay as records (removed on 2026-12-28).
   The retired scripts and `tests/fixtures/invalid/` were already removed in the docs overhaul.
 
 - [ ] **Historical regeneration** — recover the warmup data the rules parser dropped across
