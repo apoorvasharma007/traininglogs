@@ -6,8 +6,10 @@ go. So Progress gets goals first, and everything else on that tab hangs off them
 
 ## ▶ Resume here
 
-**2026-12-28.** Direction agreed with Apoorva, nothing designed or built. Next: the first box under
-To do. The muscle map and My Exercises wait until goals have been tried.
+**2026-12-28.** Direction agreed with Apoorva, nothing designed or built. Parked for the night. Next:
+Apoorva lists all their goals, and the feature is designed around those. It gets built as a whole, not
+as a strength-only trial first, so it includes the screens for running and whatever else is missing.
+The muscle map and My Exercises wait until goals are in the app.
 
 ## The idea (Apoorva, 2026-12-28)
 
@@ -53,24 +55,21 @@ The database already has columns for a set's time and distance (`duration_second
 - How many goals can run at once.
 - What Progress shows first, and where Key Lifts goes.
 
-Proposal from Claude, not agreed: try it with one strength goal first, since strength needs no new
-input.
-
 ## To do
 
 A mockup comes before any code, and each step needs Apoorva's yes.
 
-- [ ] Pick one real strength goal for January and talk through how it should behave, using the
-      questions above.
-- [ ] A small mockup of that one goal on Progress. Approve the look.
-- [ ] Design the data: a table for goals, with its schema change file. Approve it before code.
-- [ ] Build it for strength, try it on staging, release it.
+- [ ] Apoorva lists all their goals. Write them down here.
+- [ ] Settle the questions above against those real goals.
+- [ ] A small mockup: goals on Progress, and logging a run or a hold. Approve the look.
+- [ ] Design the data: a table for goals, bodyweight if a goal needs it, with a schema change file.
+      Approve it before code.
+- [ ] Build logging for what's missing: time and distance on a set, and running.
+- [ ] Build goals for every kind in the list above, try it on staging, release it.
 - [ ] Use it for a month, then change what didn't work.
-- [ ] Time and distance boxes on the set row.
-- [ ] Goals for isometrics, mobility and running.
 - [ ] Recovery insights, once there's enough data.
 
-## On hold until goals have been tried
+## On hold until goals are in the app
 
 - **Muscle map** (Muscle Volume): sets per muscle group each week on the body figure. Design approved
   2026-10-12 (`exercise-library-plan.md`, section 9). Newer mockup:
