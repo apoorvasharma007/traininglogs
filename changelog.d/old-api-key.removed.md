@@ -1,1 +1,0 @@
-- The `API_KEY` setting and the `api-key` secret, unused since accounts replaced the shared key.
