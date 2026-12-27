@@ -719,10 +719,7 @@ Context for the next session:
 
 ## ▶ Resume here
 
-**2026-12-28:** Release A is live as 6.0.0. F3 (My Exercises) and Release B (Progress) are on hold behind
-`goals-plan.md`. `0005` is still to do.
-
-**2026-12-25:** F1 is squashed into the local `exercises/library` (nothing pushed). M1 is
+**Now (2026-12-25):** F1 is squashed into the local `exercises/library` (nothing pushed). M1 is
 written on `exercises/library-m1-migrate` (`scripts/m1_migrate_exercises.py`, mapping in
 `scripts/m1_mapping.yaml`), suite 844 passed, 0 failed, 0 skipped. Added Back Extension (Weighted) and Reverse Wrist Curl (EZ Bar). Rehearsed on today's
 production copy (`backups/prod-20261225-1523.sql`): all 1,077 session exercises and
