@@ -31,11 +31,8 @@ from traininglogs.models.models import (
     WorkingSet,
 )
 
-OUTPUT_JSON_DIR = (
-    Path(__file__).parent.parent
-    / "output_training_logs_json"
-    / "bodybuilding_transformation_system"
-)
+# Made-up sessions in the shape of the first data model (0.0.1).
+OLD_SESSIONS = sorted((Path(__file__).parent / "fixtures" / "old_sessions").glob("*.json"))
 
 
 # ---------------------------------------------------------------------------
@@ -489,41 +486,34 @@ class TestTrainingSession:
 
 
 # ---------------------------------------------------------------------------
-# Round-trip: historical JSON must still load against the new model
+# Round-trip: JSON in the first data model must still load against the new model
 # (old JSON carries exercise_type and set_type as extra fields; Pydantic ignores them)
 # ---------------------------------------------------------------------------
 
 class TestRoundTrip:
-    @pytest.fixture(autouse=True)
-    def require_json_files(self) -> None:
-        if not list(OUTPUT_JSON_DIR.rglob("*.json")):
-            pytest.skip("No historical JSON files available")
+    def test_the_old_sessions_cover_every_failure_technique_they_used(self) -> None:
+        used = {
+            ws["failure_technique"]["technique_type"]
+            for path in OLD_SESSIONS
+            for ex in json.loads(path.read_text())["exercises"]
+            for ws in ex["sets"]
+            if ws["failure_technique"]
+        }
+        assert used == {"LLP", "MyoReps", "StaticHold"}
 
-    def test_all_historical_sessions_load_without_error(self) -> None:
-        errors = []
-        for path in OUTPUT_JSON_DIR.rglob("*.json"):
-            try:
-                raw = json.loads(path.read_text())
-                TrainingSession.model_validate(raw)
-            except Exception as exc:
-                errors.append(f"{path.name}: {exc}")
-        assert not errors, "\n".join(errors)
-
-    def test_session_identity_fields_survive_round_trip(self) -> None:
-        sample = next(OUTPUT_JSON_DIR.rglob("*.json"))
-        raw = json.loads(sample.read_text())
+    @pytest.mark.parametrize("path", OLD_SESSIONS, ids=lambda path: path.stem)
+    def test_session_identity_fields_survive_round_trip(self, path: Path) -> None:
+        raw = json.loads(path.read_text())
         dumped = TrainingSession.model_validate(raw).model_dump(mode="json")
         assert dumped["session_id"] == raw["session_id"]
         assert dumped["date"] == raw["date"]
         assert len(dumped["exercises"]) == len(raw["exercises"])
 
-    def test_failure_technique_survives_round_trip(self) -> None:
-        for path in OUTPUT_JSON_DIR.rglob("*.json"):
-            raw = json.loads(path.read_text())
-            session = TrainingSession.model_validate(raw)
-            dumped = session.model_dump(mode="json")
-            for ex_raw, ex_out in zip(raw["exercises"], dumped["exercises"]):
-                for ws_raw, ws_out in zip(ex_raw.get("sets") or [], ex_out.get("sets") or []):
-                    assert (ws_raw.get("failure_technique") is not None) == (
-                        ws_out.get("failure_technique") is not None
-                    ), f"failure_technique mismatch in {path.name}"
+    @pytest.mark.parametrize("path", OLD_SESSIONS, ids=lambda path: path.stem)
+    def test_sets_survive_round_trip(self, path: Path) -> None:
+        raw = json.loads(path.read_text())
+        dumped = TrainingSession.model_validate(raw).model_dump(mode="json")
+        for ex_raw, ex_out in zip(raw["exercises"], dumped["exercises"], strict=True):
+            for ws_raw, ws_out in zip(ex_raw["sets"], ex_out["sets"], strict=True):
+                for field in ("weight_kg", "rpe", "notes", "rep_count", "failure_technique"):
+                    assert ws_out[field] == ws_raw[field], field

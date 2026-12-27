@@ -64,7 +64,7 @@ class TestUnilateral:
         assert parsed.rep_count is None
 
     def test_per_side_counts_with_partials(self) -> None:
-        """"1. 25 x left 8 + 1, right 7" -- from inputs/, so this shape is real."""
+        """"1. 25 x left 8 + 1, right 7" -- from a real note, so this shape is real."""
         parsed = parse_reps("left 8 + 1, right 7")
         assert parsed.unilateral is not None
         assert (parsed.unilateral.left.full, parsed.unilateral.left.partial) == (8, 1)
