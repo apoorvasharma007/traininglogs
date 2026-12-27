@@ -28,6 +28,11 @@ variable "supabase_url" {
   type        = string
 }
 
+variable "supabase_publishable_key" {
+  description = "That project's publishable key, which the app signs in with. Not a secret: GET /config gives it to every visitor."
+  type        = string
+}
+
 variable "memory" {
   description = "Memory per Cloud Run instance."
   type        = string

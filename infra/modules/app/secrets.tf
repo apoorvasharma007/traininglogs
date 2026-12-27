@@ -1,6 +1,9 @@
 # The app's secrets. Terraform creates them empty; their values are added once with
 # `gcloud secrets versions add` (infra/README.md), so no secret value is ever in Terraform state.
 # Deleting one would lose its value, hence prevent_destroy.
+#
+# Google gives 6 stored versions a month free, counted over prod and staging together, and bills
+# disabled versions too. These three in both environments are exactly 6.
 
 resource "google_secret_manager_secret" "database_url" {
   project   = var.project_id
@@ -13,31 +16,9 @@ resource "google_secret_manager_secret" "database_url" {
   }
 }
 
-resource "google_secret_manager_secret" "api_key" {
-  project   = var.project_id
-  secret_id = "api-key"
-  replication {
-    auto {}
-  }
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 resource "google_secret_manager_secret" "anthropic_api_key" {
   project   = var.project_id
   secret_id = "anthropic-api-key"
-  replication {
-    auto {}
-  }
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "google_secret_manager_secret" "supabase_publishable_key" {
-  project   = var.project_id
-  secret_id = "supabase-publishable-key"
   replication {
     auto {}
   }
@@ -61,11 +42,9 @@ resource "google_secret_manager_secret" "discord_webhook_url" {
 # app-runtime may read these secrets, and nothing else in Secret Manager.
 resource "google_secret_manager_secret_iam_member" "app_runtime" {
   for_each = {
-    database_url             = google_secret_manager_secret.database_url.id
-    api_key                  = google_secret_manager_secret.api_key.id
-    anthropic_api_key        = google_secret_manager_secret.anthropic_api_key.id
-    supabase_publishable_key = google_secret_manager_secret.supabase_publishable_key.id
-    discord_webhook_url      = google_secret_manager_secret.discord_webhook_url.id
+    database_url        = google_secret_manager_secret.database_url.id
+    anthropic_api_key   = google_secret_manager_secret.anthropic_api_key.id
+    discord_webhook_url = google_secret_manager_secret.discord_webhook_url.id
   }
 
   secret_id = each.value

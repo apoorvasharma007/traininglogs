@@ -35,15 +35,11 @@ module "app" {
   app_deploy_service_account = data.terraform_remote_state.project.outputs.app_deploy_service_account
   anthropic_workspace_id     = "wrkspc_011QiVX8TkGjpXRWKN8trAtn"
   supabase_url               = "https://rjmkdhmvmbbpkmjrqrdc.supabase.co"
+  supabase_publishable_key   = "sb_publishable_6Fd4u-V8z0udNgRonhNBLg_BaCkF_4h"
 }
 
 # The secret is made and filled with gcloud before this applies (infra/README.md, Secrets), so the
 # first revision that reads it can start. This adopts it into Terraform.
-import {
-  to = module.app.google_secret_manager_secret.supabase_publishable_key
-  id = "projects/${local.project_id}/secrets/supabase-publishable-key"
-}
-
 import {
   to = module.app.google_secret_manager_secret.discord_webhook_url
   id = "projects/${local.project_id}/secrets/discord-webhook-url"
