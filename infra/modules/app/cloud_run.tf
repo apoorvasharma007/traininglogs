@@ -73,26 +73,8 @@ resource "google_cloud_run_v2_service" "traininglogs" {
       }
 
       env {
-        name = "SUPABASE_PUBLISHABLE_KEY"
-        value_source {
-          secret_key_ref {
-            secret  = google_secret_manager_secret.supabase_publishable_key.secret_id
-            version = "latest"
-          }
-        }
-      }
-
-      # Only the code from before accounts reads this. It stays for one release, so that release's
-      # Terraform step (which restarts the old code before the new image goes out) still starts;
-      # the release after removes it and the api-key secret (db-redesign-plan.md).
-      env {
-        name = "API_KEY"
-        value_source {
-          secret_key_ref {
-            secret  = google_secret_manager_secret.api_key.secret_id
-            version = "latest"
-          }
-        }
+        name  = "SUPABASE_PUBLISHABLE_KEY"
+        value = var.supabase_publishable_key
       }
 
       env {

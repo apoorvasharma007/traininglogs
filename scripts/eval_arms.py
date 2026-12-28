@@ -4,8 +4,12 @@ Answers three design questions with one run:
   1. Is the split-call architecture needed at all?  (split vs mono)
   2. What does each cost?                           (tokens/$ recorded per arm)
 
+The sessions aren't in the repo. Keep a copy in `eval_data/` (ignored by git), or point
+EVAL_DATA_DIR at another folder. In it, `inputs/` holds the notes and
+`output_training_logs_json/` the answer key.
+
 GROUND TRUTH is output_training_logs_json/*.json, matched to each input .md by the
-session_id hash (processor.compute_session_id). Those files predate the v3 model, so only
+session_id hash. Those files predate the v3 model, so only
 the numeric spine is scored — set counts, weight_kg, rep_count.full/partial, rpe, warmup
 counts. Classification fields (tags/modality/movement_pattern) did not exist then and are
 deliberately NOT scored.
@@ -29,6 +33,7 @@ import argparse
 import glob
 import hashlib
 import json
+import os
 import random
 import sys
 import time
@@ -55,8 +60,9 @@ from eval_ab import (  # noqa: E402
 from traininglogs.agent import extraction  # noqa: E402
 from traininglogs.agent.schemas import LLMParserError  # noqa: E402
 
-INPUTS_DIR = PROJECT_ROOT / "inputs"
-TRUTH_GLOB = str(PROJECT_ROOT / "output_training_logs_json" / "**" / "*.json")
+DATA_DIR = Path(os.environ.get("EVAL_DATA_DIR") or PROJECT_ROOT / "eval_data").expanduser().resolve()
+INPUTS_DIR = DATA_DIR / "inputs"
+TRUTH_GLOB = str(DATA_DIR / "output_training_logs_json" / "**" / "*.json")
 
 # arm -> (entrypoint, kwargs). The `split-pf` arm (parse-first ON) was removed with
 # parse_exercise_block itself on 2026-08-03 — it fired on 0 of 10 real exercises, so it was
@@ -206,6 +212,8 @@ def main() -> int:
     args = ap.parse_args()
 
     truth_index = build_truth_index()
+    if not truth_index:
+        ap.error(f"no sessions with an answer key in {DATA_DIR}; see the top of this file")
     if args.files:
         chosen = [Path(f).resolve() for f in args.files]
     else:
@@ -228,7 +236,8 @@ def main() -> int:
     print(f"cost cap  : ${args.max_cost:.2f}")
     print(f"cache     : {len(list(CACHE_DIR.glob('*.json'))) if CACHE_DIR.exists() else 0} entries")
     for p in chosen:
-        print(f"   - {p.relative_to(PROJECT_ROOT)}  ({p.stat().st_size:,} chars)")
+        shown = p.relative_to(DATA_DIR) if p.is_relative_to(DATA_DIR) else p
+        print(f"   - {shown}  ({p.stat().st_size:,} chars)")
     print()
 
     table: dict[str, dict] = {}

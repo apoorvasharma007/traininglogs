@@ -70,9 +70,7 @@ This is the order prod was built in. Each step needs the one before it.
    terraform init
    terraform plan -out=tfplan \
      -target=module.app.google_secret_manager_secret.database_url \
-     -target=module.app.google_secret_manager_secret.api_key \
-     -target=module.app.google_secret_manager_secret.anthropic_api_key \
-     -target=module.app.google_secret_manager_secret.supabase_publishable_key
+     -target=module.app.google_secret_manager_secret.anthropic_api_key
    terraform apply tfplan
    ```
 
@@ -97,28 +95,37 @@ The project layer never runs in the pipeline. Change it from your laptop with pl
 
 ## Secrets
 
-The app reads `database-url`, `api-key`, `anthropic-api-key`, `supabase-publishable-key` and
-`discord-webhook-url` (where new feedback is posted) from Secret Manager. Terraform creates them but never holds their values, so no secret ends up in
-Terraform's state. `supabase-publishable-key` was made with gcloud first and adopted by an
-`import` block in each environment's `main.tf`:
+The app reads `database-url`, `anthropic-api-key` and `discord-webhook-url` (where new feedback is
+posted) from Secret Manager. Terraform creates them but never holds their values, so no secret ends
+up in Terraform's state. `discord-webhook-url` was made with gcloud first and adopted by an `import`
+block in each environment's `main.tf`:
 
 ```bash
-gcloud secrets create supabase-publishable-key --replication-policy=automatic
-printf '%s' "$VALUE" | gcloud secrets versions add supabase-publishable-key --data-file=-
+gcloud secrets create discord-webhook-url --replication-policy=automatic
+printf '%s' "$VALUE" | gcloud secrets versions add discord-webhook-url --data-file=-
 ```
+
+The Supabase publishable key isn't a secret (the app gives it to every visitor), so it's a plain
+setting in each environment's `main.tf`.
 
 To add or change a value, add a new version. From a terminal, without the value appearing on
 screen:
 
 ```bash
-printf '%s' "$VALUE" | gcloud secrets versions add api-key --data-file=-
+printf '%s' "$VALUE" | gcloud secrets versions add anthropic-api-key --data-file=-
 ```
 
 Or use the Secret Manager page in the console. Every instance that starts after the new version
 exists uses it. To switch over at once instead of waiting for instances to recycle, re-run the
 latest CI run's deploy: it starts a new revision.
 
-Once the new value works, disable the old version, or it keeps working too.
+Once the new value works, destroy the old version. A disabled one is still billed: Google gives 6
+stored versions a month free, prod and staging share them, and three secrets in each is exactly 6.
+This can't be undone, so check the new value first:
+
+```bash
+gcloud secrets versions destroy <old version number> --secret=anthropic-api-key
+```
 
 ## Naming
 
