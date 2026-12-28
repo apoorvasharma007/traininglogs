@@ -1,5 +1,5 @@
 """provider.calls: one record per extract() call, appended in `finally` regardless of outcome,
-in the same shape from every provider. Feeds the llm_calls table (roadmap D4), keeps the raw
+in the same shape from every provider. Feeds the ai_call_logs table, keeps the raw
 tool-call payload even when validation rejects it (D6), and is what a caller checks to tell
 "the API answered" apart from "the answer was usable" (D7) without having to parse console
 output.

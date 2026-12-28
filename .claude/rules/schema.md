@@ -23,10 +23,10 @@ paths:
   src/traininglogs/db/migrations/` shows only new files.
 - A rename, a removal or a restructure is planned with Apoorva first. Changing stored rows (a data
   migration) is a script of its own: one transaction, dry run by default, counts compared old
-  against new, like `scripts/migrate_to_accounts.py`.
+  against new. Delete it once it has run on production.
 - Don't rename database columns or Pydantic fields unless asked. The API, the app and stored data
   depend on them.
-- A new table follows `db-redesign-plan.md`: `id UUID PRIMARY KEY` from
+- A new table follows `docs/decisions.md`, Database: `id UUID PRIMARY KEY` from
   `src/traininglogs/db/ids.py`, `user_id UUID NOT NULL` unless it's shared reference data,
   `UNIQUE (user_id, id)`, children point at parents by `(user_id, parent_id)`, indexes lead with
   `user_id`, and row-level security enabled in the same file.

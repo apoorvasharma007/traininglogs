@@ -1,5 +1,5 @@
 """The ingest/ module: three single-job functions, each reading its input from the database
-and saving its own output before returning (roadmap Phase 3, D1).
+and saving its own output before returning.
 
 capture(, user_id=USER_A) and confirm() are already covered end-to-end via test_processor_ai_path.py's use of
 process_md_file_with_ai. These tests exercise the ingest/ functions directly, including the

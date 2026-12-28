@@ -5,10 +5,11 @@ docstring has the full usage. Anything else gets written when it's needed.
 
 | Script | What it does | Costs money |
 |---|---|---|
-| `correction_stats.py` | Reads the corrections log of confirmed sessions and prints which fields get corrected most, by source (tapped on the card or typed), and how many sets and exercises the model missed. Read-only. | No |
 | `eval_arms.py` | Scores the AI extraction against an answer key: set counts, weights, reps, RPE, warmups. Both come from `eval_data/`, which git ignores: the sessions aren't in the repo. Run it before and after a prompt change to see whether accuracy moved. | Yes |
 | `eval_ab.py` | Compares models (Haiku and Groq) on the same sessions. `eval_arms.py` also imports its response cache and cost tracking, so it stays even when you don't use it directly. | Yes, for Haiku |
-| `m1_migrate_exercises.py` | One-off: moves logged exercise names onto the library (`m1_mapping.yaml`). Dry run unless `--apply`. Delete it after the production run. | No |
+| `migrate.py` | Shows which schema change files a database hasn't run, and runs them with `--apply`. | No |
+| `load_exercise_library.py` | Loads the exercise library and free-exercise-db into a database. Dry run unless `--apply`. | No |
+| `copy_prod_to_dev.py` | Copies production into the local dev database or staging, to try the app on real data. Only reads production. | No |
 | `changelog.py` | Gathers the fragments in `changelog.d/` into `CHANGELOG.md` at release (`--release <version>`), or shows what the next release would say. | No |
 
 Both eval scripts cache every model response on disk in `eval_runs/.cache/`, so a re-run never

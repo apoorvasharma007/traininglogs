@@ -422,7 +422,7 @@ class TestWarningsAndFailedExercise:
 
 
 class TestPaths:
-    """Every editable card element carries its dot-path into the extract (roadmap Phase 5b
+    """Every editable card element carries its dot-path into the extract (Phase 5b
     Step 1), by list position -- never by `number`, which the model can get out of order."""
 
     @staticmethod

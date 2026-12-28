@@ -350,7 +350,7 @@ def assemble(text: str, provider: ExtractionProvider | None = None) -> TrainingL
     chunks (`parse_exercise_block`, removed 2026-08-03) — measurement showed it fired on 0 of 10
     exercises in real input because it required exact-match `Warmup:`/`Sets:` headers while real
     logs use markdown (`### Working Sets`), so it had never run in production. The pure-AI path
-    scores ~99.7% on the numeric spine; see `roadmap.md` for the evidence.
+    scores ~99.7% on the numeric spine; see `docs/ai-extraction.md`.
 
     A worker that raises becomes a flagged placeholder exercise plus a warning — never a crash
     or a silent gap. The deterministic drop-check runs last and adds any findings to the same

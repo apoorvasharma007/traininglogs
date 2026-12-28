@@ -1,14 +1,13 @@
 """
 Movement-skill intake (calisthenics, gymnastics rings, juggling, reaction drills,
 shadow boxing, kettlebell/dumbbell work): model-contract tests for the conventions
-these rely on (see archived/plans/movement-skill-plan.md). No DB, no live LLM call — these confirm
-the schema already supports the shapes the SYSTEM_PROMPT conventions produce, and
-guard the prompt text itself against silent regression.
+these rely on (docs/ai-extraction.md). No DB, no live LLM call — these confirm the
+schema already supports the shapes the conventions produce. The live prompts don't
+carry most of them yet.
 
-For real end-to-end verification against the actual parser, see the matching
-fixtures in tests/fixtures/valid/ (adhoc_movement_skills_session.md,
-adhoc_calisthenics_rings_session.md, programmed_calisthenics_mixed_session.md) and
-run `traininglogs validate <fixture> --parser groq`.
+Notes to try them on are in tests/fixtures/valid/ (adhoc_movement_skills_session.md,
+adhoc_calisthenics_rings_session.md, programmed_calisthenics_mixed_session.md);
+`scripts/eval_ab.py` reads them.
 """
 from __future__ import annotations
 

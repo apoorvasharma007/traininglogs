@@ -40,7 +40,7 @@ term to them. Where the app shows a different label, that's noted too. Agreed wi
 | linked | A custom exercise that points at a library exercise. | `custom_exercises.linked_library_exercise_id` | mapped |
 | counts as | A linked custom exercise counts as its library exercise in History, last time's sets and Progress. | `db/fetch.py` | |
 | movement pattern | The kind of motion of a library exercise: squat, hip hinge, push, pull, lunge, carry, rotation. | `library_exercises.movement_patterns`; `movement_pattern` in the AI prompt | movement (alone) |
-| skill practice | Training for a skill rather than load: calisthenics, rings, juggling, reaction drills, shadow boxing, stretching. | "movement-skill conventions" in `docs/extraction-conventions.md`; `test_movement_skill_conventions.py` | movement skill |
+| skill practice | Training for a skill rather than load: calisthenics, rings, juggling, reaction drills, shadow boxing, stretching. | "movement-skill conventions" in `docs/ai-extraction.md`; `test_movement_skill_conventions.py` | movement skill |
 
 ## Programs
 
@@ -64,7 +64,7 @@ term to them. Where the app shows a different label, that's noted too. Agreed wi
 | Term | Meaning | In code | Don't say |
 |---|---|---|---|
 | schema change file | A numbered SQL file that changes the shape of the tables: a new column, a new table, a rename. Each runs once per database, in number order, and is never edited after it has run. | `src/traininglogs/db/migrations/NNNN_*.sql`; `schema_migrations`; `scripts/migrate.py` | migration (alone), `schema.sql` |
-| data migration | A one-off script that changes stored rows, not the tables' shape. It runs once per database, then is deleted. | `scripts/migrate_to_accounts.py` | migration (alone) |
+| data migration | A one-off script that changes stored rows, not the tables' shape. It runs once per database, then is deleted. | none now | migration (alone) |
 
 ## Where the app's labels differ
 
