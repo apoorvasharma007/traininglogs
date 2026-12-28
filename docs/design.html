@@ -38,8 +38,9 @@
     top: 3rem;
     align-self: start;
     font-size: 0.85rem;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
     border-right: 1px solid var(--rule);
-    padding-right: 1.25rem;
     order: -1;
   }
   aside h4 {
@@ -50,7 +51,7 @@
     margin: 0 0 0.75rem;
     font-weight: 600;
   }
-  aside ul { list-style: none; padding: 0; margin: 0; }
+  aside ul { list-style: none; padding: 0; margin: 0 0 1.5rem; }
   aside li { margin: 0.4rem 0; }
   aside a {
     color: var(--muted);
@@ -58,7 +59,6 @@
     display: block;
     padding: 0.1rem 0;
     border-right: 2px solid transparent;
-    margin-right: -1.25rem;
     padding-right: 1.15rem;
     transition: color 0.15s, border-color 0.15s;
   }
@@ -113,45 +113,6 @@
     padding: 0.1em 0.35em;
     border-radius: 3px;
   }
-  pre {
-    background: var(--code-bg);
-    padding: 1rem 1.2rem;
-    border-radius: 4px;
-    overflow-x: auto;
-    font-size: 0.85rem;
-    line-height: 1.55;
-    border-left: 3px solid var(--accent);
-  }
-  pre code { background: transparent; padding: 0; }
-  .diagram {
-    background: white;
-    border: 1px solid var(--rule);
-    padding: 1.5rem;
-    margin: 1.5rem 0;
-    border-radius: 4px;
-    font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 0.82rem;
-    line-height: 1.5;
-    white-space: pre;
-    overflow-x: auto;
-    color: var(--ink);
-  }
-  summary {
-    margin: 3.5rem 0 1rem;
-    cursor: pointer;
-  }
-  summary::marker {
-    color: var(--accent);
-  }
-  summary h2 { margin: 0; }
-  details[open] summary { margin-bottom: 1.5rem; }
-  blockquote {
-    margin: 1.5rem 0;
-    padding-left: 1.2rem;
-    border-left: 3px solid var(--accent);
-    color: var(--muted);
-    font-style: italic;
-  }
   ul.body, ol.body { padding-left: 1.5rem; }
   ul.body li, ol.body li { margin: 0.35rem 0; }
   table {
@@ -173,9 +134,65 @@
     color: var(--muted);
     font-size: 0.85rem;
   }
+  .part {
+    margin: 4.5rem 0 -1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .eyebrow a { color: inherit; }
+  main a { color: var(--accent); text-underline-offset: 2px; }
+  main .eyebrow a { color: inherit; }
+  figure { margin: 1.75rem 0; }
+  figcaption { margin-top: 0.75rem; color: var(--muted); font-size: 0.88rem; }
+  .flow { display: flex; align-items: stretch; gap: 0.5rem; }
+  .flow .box { flex: 1 1 0; }
+  .box {
+    min-width: 0;
+    padding: 0.8rem 0.9rem;
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+  .box b { display: block; margin-bottom: 0.2rem; font-size: 0.95rem; }
+  .box > span { color: var(--muted); }
+  .box .box { margin-top: 0.7rem; background: var(--bg); }
+  .box .box .box { background: white; }
+  .arrow { align-self: center; color: var(--accent); }
+  .formula {
+    padding: 0.8rem 1rem;
+    background: var(--code-bg);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    font-size: 0.95rem;
+  }
+  .scroll { overflow-x: auto; }
+  .dot, .chip { display: inline-block; vertical-align: -0.1em; margin-right: 0.5rem; }
+  .nowrap { white-space: nowrap; }
+  .dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; }
+  .chip { width: 1rem; height: 1rem; border-radius: 3px; border: 1px solid #c9c9c4; }
+  tr.group td { padding-top: 1.4rem; font-weight: 600; }
+  .api td { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+  .api code { white-space: nowrap; }
   @media (max-width: 880px) {
-    .layout { grid-template-columns: 1fr; gap: 2rem; padding: 2rem 1.25rem; }
-    aside { position: static; border-right: none; border-bottom: 1px solid var(--rule); padding: 0 0 1rem; order: -1; }
+    .flow { flex-direction: column; }
+    .flow .box { flex: none; }
+    .flow .arrow { transform: rotate(90deg); }
+    .api thead { display: none; }
+    .api, .api tbody, .api tr, .api td { display: block; }
+    .api td:first-child:not([colspan]) { padding-bottom: 0; border-bottom: none; }
+    .api code { white-space: normal; overflow-wrap: anywhere; }
+    aside ul { columns: 2; column-gap: 1.5rem; }
+    aside li { break-inside: avoid; }
+    td code { overflow-wrap: break-word; }
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 2rem 1.25rem; }
+    aside { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--rule); padding: 0 0 1rem; order: -1; }
     h1 { font-size: 1.8rem; }
   }
 </style>
@@ -185,456 +202,445 @@
 <main>
 
 <header class="header">
-  <div class="eyebrow">Technical Design · App v<span class="app-version">6.0.1</span> · 2026-12-28 · <a href="https://github.com/apoorvasharma007/traininglogs" style="color:inherit;text-decoration:underline;">github.com/apoorvasharma007/traininglogs</a></div>
+  <div class="eyebrow">Design · App v<span class="app-version">6.0.1</span> · 2026-12-28 · <a href="https://github.com/apoorvasharma007/traininglogs">github.com/apoorvasharma007/traininglogs</a></div>
   <h1>traininglogs</h1>
-  <p class="subtitle">Workout notes written however you like, turned into structured training data.</p>
+  <p class="subtitle">Log your training set by set, and see whether it's working.</p>
 </header>
+
+<p>The first part goes through the app screen by screen, the way you'd use it. The second part is how it's built. If you only want to know what the app does, you can stop after the first.</p>
+
+<div class="part" id="part-app">Part 1. The app</div>
 
 <section>
   <h2 id="what">What it is</h2>
-  <p>traininglogs turns workout notes written however you like into structured training data.</p>
-  <p>You paste in a session the way you'd jot it down in Apple Notes: half sentences, <code>100 x 3 atg</code>, "left knee felt off on set 2". The app reads it and lays out a confirmation card showing what it understood from your note, like exercises and sets, with weights, reps and effort. You fix whatever it got wrong by tapping it, confirm, and the session lands in Postgres DB.</p>
-  <p>The goal is an app that can log any kind of training. Someone who runs, cycles, lifts and practises skills like reflex drills shouldn't need a different app, or a different format, for each. So the input stays open: no form, no template. The app's job is to make sense of what you wrote and store it reliably enough that progress can be tracked from it later.</p>
-  <p>The insights part of this application is being built: a user dashboard that turns the stored sessions into a picture of your progress.</p>
-  <p>Right now it's a personal app with a single user, running at <a href="https://traininglogs-875429444117.us-east1.run.app">traininglogs-875429444117.us-east1.run.app</a> (it asks for an API key). Accounts for other people come later.</p>
-</section>
-
-<section>
-  <h2 id="web-app">The web app</h2>
-  <p>A React app in <code>frontend/</code>, built into static files and served by the API at <code>/</code>. It has five tabs: Train, Programs, Progress, History and Settings. Settings keeps your API key in the browser.</p>
-  <p>Train shows the program you follow and its next workout. Start opens a session at once: each exercise from the plan, with last time's weights and reps in grey as soon as the server answers. An exercise you add, rename or repeat gets its own the same way. You type over them, tick each set when it's done (a tick with an empty weight or reps box puts the cursor there), and add or remove sets and exercises as the day goes. Every change is saved in the browser (IndexedDB). Finish sends the ticked sets to <code>POST /sessions</code> once; with no connection, the session stays on the phone until the server has it, and is retried on its own. You pick each exercise from a list that searches the library and your own exercises, and the app saves its id, never typed text. An exercise in a workout can list alternatives ("Shoulder Press or Bench press"); the session starts with the first, and a swap icon switches to another.</p>
-  <p>Programs holds the programs: workouts in order, back to 1 after the last. Train shows a one-line deload reminder when the followed program reaches its deload days, 28 by default.</p>
-  <p>Log from notes is parked: Train no longer links to it, and confirming a note returns <code>422</code>, since the confirmation card sends names. It was the original path: paste a note, the model reads it, and Review shows the card. You type over values on the card, open a set's drawer for RPE, type and notes, or describe a change in words, which calls the model. Confirm writes the session.</p>
-
-  <h3>Progress</h3>
-  <p>The Progress tab shows your key lifts first: by default Squat, Bench Press, Overhead Press, Deadlift and Clean with a barbell, and Pull-up, or the ones you choose in Settings (up to 12, in your order, saved in <code>users.key_lifts</code>). Each shows its latest and best estimated max, the number of sessions and an arrow for the 4-week trend. Under "Other lifts" is every other exercise trained in 3 or more sessions. Tapping a lift opens a chart with one point per session, record sessions in red and the program's goal weight as a dashed line, and below it each session's sets.</p>
-  <p>A set's estimated max is weight × (1 + (reps + reps left) / 30), where reps left is 10 minus RPE, so 1 rep at RPE 9 counts the same as 2 at RPE 10. A set without an RPE gives no estimate, since how many reps were left is unknown. Only working sets with a weight above 0, 1 to 12 full reps and an RPE of 6 or more count; a unilateral set counts its weaker side. The session's point is its best set. A session with no such set is plotted at its heaviest weight as a hollow dot, and doesn't count toward the latest, best or trend. Published RPE charts disagree with each other, which is why this uses a formula instead of a chart.</p>
-  <p>Pull-ups are mostly bodyweight, and the app stores no bodyweight, so an exercise done at bodyweight shows best reps at bodyweight with added weight on a separate axis. Lifts are matched by exercise id, and a linked custom exercise counts as its library exercise.</p>
-</section>
-
-<section>
-  <h2 id="flow">How a session flows</h2>
-  <p>Every step saves before it returns, so a crash, a failed model call or a card you walk away from never loses what you wrote.</p>
-  <div class="diagram">you paste a session, press Extract
-      │
-      ▼
-  POST /inputs
-      ├── capture()    the text, untouched                     → raw_inputs
-      └── extract()    the model reads it (several calls)      → llm_calls
-                       the assembled reading, status pending   → extractions
-      │
-      ▼
-  GET /extractions/{id}    the card
-      │
-      ▼
-  you change things (repeat as often as needed)
-      ├── POST /extractions/{id}/edit      tap to edit, add, remove   no model call
-      └── POST /extractions/{id}/correct   a correction in words      one model call → llm_calls
-      │
-      ▼
-  POST /extractions/{id}/confirm
-      └── confirm()    the final reading, as one session       → sessions, exercises,
-                                                                  working_sets, warmup_sets,
-                                                                  warmups, cooldowns
-                       extraction marked confirmed, every change kept in extractions.corrections</div>
-  <p>Nothing overwrites the model's reading. The app records each change, from a tap or a typed correction, as a list of <code>{path, value}</code> edits, appends it to <code>extractions.corrections</code> and marks it <code>manual</code> or <code>ai</code>. So what the model read, what you changed and what the database holds stay separate for good. <code>scripts/correction_stats.py</code> reads that log to show which fields you correct most, and how many sets the model missed.</p>
-  <p>The page doesn't keep any state on the server between steps. Each edit or correction sends the current reading and gets the new one back, and Confirm sends the final reading with the list of changes.</p>
-  <p>A session's id is its date plus a short hash of the text you pasted. Pasting the same text twice collides on that id, and confirm refuses the second copy instead of storing a duplicate.</p>
-</section>
-
-<section>
-  <h2 id="repeat">Repeating a session</h2>
-  <p>A repeat starts from a session you've already logged, with no model call at all. The app has no screen for it since programs replaced it; the endpoint stays.</p>
-  <div class="diagram">you pick a past session
-      │
-      ▼
-  POST /sessions/{id}/repeat
-      ├── reads the stored session
-      ├── copies the plan: exercises, goals, cues, warmup sets,
-      │   every set's weight and reps, program, phase, week
-      ├── leaves out how that day went: RPE, quality, failure technique,
-      │   rest, heart rate, duration, and every note
-      ├── date = today, flagged for you to check                → raw_inputs (kind: repeat)
-      └── a pending extraction, model "none"                    → extractions
-      │
-      ▼
-  the same card, the same edits, the same confirm as above
-      │
-      └── alongside it: the source session's notes, shown read-only
-          as "Last time" under each exercise (GET /sessions/{id})</div>
-  <p>Notes are shown, never copied: a note belongs to the day it was written, and copying it would save last week's note as today's. The page matches the "Last time" lines to exercises by name, so adding or removing sets doesn't move them.</p>
-  <p>Repeating is the start of saved programs: a week of sessions you save once and run each workout, the way Hevy does, with the card filled in and only today's numbers to change.</p>
-</section>
-
-<section>
-  <h2 id="ai">The AI step</h2>
-  <p>The model is Claude Haiku 4.5, called through Anthropic's API. Reading one session takes several calls rather than one, so each call's answer stays short and can't hit the output limit on a long session:</p>
-  <table>
-    <thead><tr><th>Call</th><th>Reads</th><th>Returns</th></tr></thead>
-    <tbody>
-      <tr><td><code>split_exercises</code></td><td>the whole text</td><td>the exercises in order, each with a line that marks where it starts</td></tr>
-      <tr><td><code>extract_session_shell</code></td><td>the whole text</td><td>date, focus, program, phase, week, session notes, session warmup and cooldown</td></tr>
-      <tr><td><code>extract_exercise</code>, once per exercise</td><td>only that exercise's part of the text</td><td>the exercise with its sets and warmup sets</td></tr>
-      <tr><td><code>edit_extraction</code>, per typed correction</td><td>the current reading and your correction</td><td>a list of edits, never a rewritten session</td></tr>
-    </tbody>
-  </table>
-  <p>Each call asks for a tool call whose schema comes from the Pydantic models, so there's no second schema to keep in sync. An answer that fails validation is sent back with the error, up to two more times. If an exercise's start line can't be found in the text, that call gets the whole text instead, with a warning on the card.</p>
-  <p>Then the checks, all plain Python:</p>
+  <p>traininglogs is a web app for your phone. You follow a program, log each set as you do it, and the app shows you how each lift is moving.</p>
+  <p>Why track at all? You can only improve what you can measure. The mirror takes years to show a change, but your lifts can show you one week to week, and you can't do that math in your head. You have to write it down.</p>
+  <p>So why not use one of the apps that already exist? Most aren't fully free, and you're boxed into their screens. I wanted my own. It started in 2025 as a Python script that read my text notes, and it worked as long as I typed them exactly the way the code expected. Today it's a proper app with its own exercise library, programs and progress charts.</p>
+  <p>It's built around one assumption: a serious lifter follows a plan for months, so you're going to repeat stuff. The app should already know what you did last time.</p>
+  <p>There are two things it doesn't try to do:</p>
   <ul class="body">
-    <li>Every set has to quote the line it came from, and that line has to exist in what the model was shown. The card flags any set whose source line isn't in the text.</li>
-    <li>Sets have to run 1, 2, 3 without gaps or repeats. A gap is what a dropped set looks like.</li>
-    <li>An exercise whose call fails becomes a placeholder on the card saying so, never a crash and never a silent gap.</li>
-    <li>The model marks fields it was unsure of. A session with no date in the text gets today's date, marked unsure, because "logged today" isn't the same as "trained today".</li>
+    <li><strong>It doesn't coach you.</strong> It won't tell you what to train or when to rest. It shows you what happened, and you decide.</li>
+    <li><strong>It isn't a social app.</strong> There's no feed and no followers.</li>
   </ul>
-  <p>A typed correction comes back as edits that Python applies, so a field the correction didn't name can't change.</p>
-  <p>The app logs every call in <code>llm_calls</code> with its tokens and cost, failed calls included. Haiku 4.5 costs $1 per million input tokens and $5 per million output tokens. A session makes two calls plus one per exercise; across the first nine sessions logged in the app (September to October 2026), reading one cost between 1.5 and 4 cents.</p>
+  <p>It runs at <a href="https://traininglogs-875429444117.us-east1.run.app">traininglogs-875429444117.us-east1.run.app</a>. Everyone gets their own account, and for now it's invite only.</p>
 </section>
 
 <section>
-  <h2 id="data">The data</h2>
-  <p>Postgres, on Supabase, is the source of truth. Thirteen tables: three record how a session was read, six hold the session itself, and four hold programs and pinned notes.</p>
-  <table>
-    <thead><tr><th>Table</th><th>One row per</th></tr></thead>
-    <tbody>
-      <tr><td><code>raw_inputs</code></td><td>what a session was made from, kept untouched: <code>text</code> you wrote, which the model reads, or <code>manual</code>, entered in the app or copied from a past session with no model call</td></tr>
-      <tr><td><code>llm_calls</code></td><td>model call: step, tokens, cost, time, and the last raw answer even if it failed</td></tr>
-      <tr><td><code>extractions</code></td><td>reading of a raw input: the model's reading, uncertain fields, warnings, status (pending, confirmed, rejected) and the list of corrections</td></tr>
-      <tr><td><code>sessions</code></td><td>session: date, program, phase, week, focus, duration, notes, the extraction it came from, and the planned workout it came from</td></tr>
-      <tr><td><code>warmups</code>, <code>cooldowns</code></td><td>session-level warmup or cooldown movement</td></tr>
-      <tr><td><code>exercises</code></td><td>exercise in a session, with its goal, notes and cues, pointing at one library exercise or custom exercise</td></tr>
-      <tr><td><code>library_exercises</code>, <code>custom_exercises</code></td><td>exercise in the shared library; a person's own exercise, optionally linked to a library one</td></tr>
-      <tr><td><code>program_workout_exercise_alternatives</code></td><td>exercise that can take a plan exercise's place</td></tr>
-      <tr><td><code>working_sets</code></td><td>set that counts: weight, reps (full, partial, or left and right), RPE, quality, rest, duration, distance, heart rate, failure technique</td></tr>
-      <tr><td><code>warmup_sets</code></td><td>an exercise's own ramp-up set</td></tr>
-      <tr><td><code>programs</code></td><td>program: name, deload reminder in days, whether you follow it (one at a time) and since when</td></tr>
-      <tr><td><code>program_workouts</code></td><td>workout in a program: its number and optional name ("Push")</td></tr>
-      <tr><td><code>program_workout_exercises</code></td><td>exercise in a workout's plan: warmup sets, working sets, target reps or as many as you can, and other exercises that can take its place. No weights; a session takes them from the last time.</td></tr>
-      <tr><td><code>exercise_pins</code></td><td>note pinned to an exercise name, shown in every later session of it</td></tr>
-    </tbody>
-  </table>
-  <p>The database stores weights in kilograms; the model converts pounds as it reads. Deleting a session deletes its exercises and sets with it, and deleting a raw input deletes its extractions and call log.</p>
-
-  <details>
-  <summary><h3 style="display:inline">The Pydantic models</h3></summary>
-  <p>The same shape as the tables, as the code sees it. A session has an optional session-level warmup, the exercises, and an optional session-level cooldown. Session warmup and cooldown movements are their own small models, not exercises. An exercise's warmup sets are a different thing again: ramp-up sets before that lift's working weight.</p>
-  <pre><code>TrainingSession
-├── session_id, user_id, user_name, data_model_version, data_model_type
-│                            set by the app, never by the model
-├── date                     YYYY-MM-DD
-├── program, program_author, program_length_weeks, phase, week, is_deload_week
-├── focus, session_duration_minutes
-├── weight_unit              "kg"
-├── warmup = None            [SessionWarmup]
-├── exercises                [Exercise]
-├── cooldown = None          [SessionCooldown]
-└── notes = None             remarks that don't belong to one exercise or set
-
-SessionWarmup / SessionCooldown
-├── number, name
-└── reps, duration_seconds, notes   (all optional)
-
-Exercise
-├── number, name
-├── tags, modality, movement_pattern, target_muscle_groups, rep_tempo   (optional)
-├── current_goal = None      Goal: weight, sets, rep range, rest, distance, duration
-├── notes, warmup_notes, form_cues
-├── warmup_sets = None       [WarmupSet]
-└── sets = None              [WorkingSet]
-
-WarmupSet
-├── number, weight_kg
-└── rep_count, notes          (optional)
-
-WorkingSet                    one model for every kind of set; the fields present say what it was
-├── number
-├── weight_kg, rpe            rpe 1 to 10, whole or half steps
-├── rep_count                 {full, partial}
-├── unilateral_rep_count      {left: {full, partial}, right: {full, partial}}
-├── rep_quality_assessment    good, bad, perfect or learning
-├── rest                      {minutes} or {seconds}, never both
-├── duration_seconds, distance_meters, heart_rate_bpm
-├── notes
-└── failure_technique         only allowed at RPE 10
-    ├── MyoReps    mini-sets, each {number, rep_count}
-    ├── LLP        partial_rep_count
-    ├── StaticHold hold_duration_seconds
-    └── DropSet    drops, each {number, weight_kg, rep_count}</code></pre>
-  </details>
-
-  <details>
-  <summary><h3 style="display:inline">Every column</h3></summary>
-  <div class="diagram">raw_inputs
-  id             TEXT PK
-  content        TEXT
-  source_kind    TEXT          text (read by the model) | manual (no model call)
-  source_file    TEXT          for a repeat: the session it came from
-  checksum       TEXT
-  captured_at    TIMESTAMPTZ
-
-llm_calls
-  id             SERIAL PK
-  raw_input_id   TEXT          → raw_inputs.id
-  step           TEXT          split_exercises | extract_session_shell | extract_exercise | edit_extraction
-  model          TEXT
-  attempts       INT
-  input_tokens   INT
-  output_tokens  INT
-  cost_usd       NUMERIC
-  ms             INT
-  cached         BOOLEAN
-  failed         TEXT
-  raw_payload    JSONB
-  created_at     TIMESTAMPTZ
-
-extractions
-  id                TEXT PK
-  raw_input_id      TEXT        → raw_inputs.id
-  model             TEXT        "none" for a repeat
-  prompt_version    TEXT        a hash of the prompts; "repeat" for a repeat
-  extract           JSONB
-  uncertain_fields  TEXT[]
-  warnings          TEXT[]
-  status            TEXT        pending | confirmed | rejected
-  corrections       JSONB       [{at, source, edits, instruction | op + path}]
-  created_at        TIMESTAMPTZ
-  confirmed_at      TIMESTAMPTZ
-
-sessions
-  session_id            TEXT PK
-  date                  DATE
-  program               TEXT
-  program_author        TEXT
-  program_length_weeks  INT
-  phase                 INT
-  week                  INT
-  is_deload_week        BOOLEAN
-  focus                 TEXT
-  duration_minutes      INT
-  weight_unit           TEXT
-  user_id               TEXT
-  user_name             TEXT
-  source_file           TEXT
-  notes                 TEXT
-  extraction_id         TEXT        → extractions.id
-  program_workout_id    TEXT        → program_workouts.id; empty for blank workouts
-  created_at            TIMESTAMPTZ
-
-warmups / cooldowns
-  id                SERIAL PK
-  session_id        TEXT          → sessions.session_id
-  number            INT
-  name              TEXT
-  reps              INT
-  duration_seconds  INT
-  notes             TEXT
-
-exercises
-  id                        SERIAL PK
-  session_id                TEXT        → sessions.session_id
-  number                    INT
-  name                      TEXT
-  tags                      TEXT[]
-  modality                  TEXT
-  movement_pattern          TEXT[]
-  notes                     TEXT
-  warmup_notes              TEXT
-  form_cues                 TEXT[]
-  goal_weight_kg            NUMERIC
-  goal_sets                 INT
-  goal_rep_min              INT
-  goal_rep_max              INT
-  goal_rest_min             INT
-  goal_rest_seconds         INT
-  goal_distance_meters      NUMERIC
-  goal_target_duration_sec  INT
-  target_muscle_groups      TEXT[]
-  rep_tempo                 TEXT
-
-working_sets
-  id                  SERIAL PK
-  exercise_id         INT          → exercises.id
-  number              INT
-  weight_kg           NUMERIC
-  reps_full           INT
-  reps_partial        INT
-  left_reps_full      INT
-  left_reps_partial   INT
-  right_reps_full     INT
-  right_reps_partial  INT
-  rpe                 NUMERIC
-  rep_quality         TEXT
-  rest_minutes        NUMERIC
-  rest_seconds        INT
-  duration_seconds    INT
-  distance_meters     NUMERIC
-  heart_rate_bpm      INT
-  notes               TEXT
-  failure_technique   JSONB
-
-warmup_sets
-  id            SERIAL PK
-  exercise_id   INT        → exercises.id
-  number        INT
-  weight_kg     NUMERIC
-  rep_count     INT
-  notes         TEXT
-
-programs
-  id                 TEXT PK
-  name               TEXT
-  deload_after_days  INT           default 28
-  following          BOOLEAN       at most one row true
-  following_since    DATE          the deload count starts here or at the last deload
-  archived_at        TIMESTAMPTZ   set instead of deleting
-  created_at         TIMESTAMPTZ
-
-program_workouts
-  id            TEXT PK
-  program_id    TEXT          → programs.id
-  position      INT           1..n among workouts not archived
-  name          TEXT          optional
-  archived_at   TIMESTAMPTZ
-  created_at    TIMESTAMPTZ
-
-program_workout_exercises
-  id            TEXT PK
-  workout_id    TEXT          → program_workouts.id
-  position      INT
-  name          TEXT
-  warmup_sets   INT
-  working_sets  INT
-  target_reps   INT           empty means no target
-  amrap         BOOLEAN       as many reps as you can
-  library_exercise_id  UUID   one of these two is set
-  custom_exercise_id   UUID
-
-program_workout_exercise_alternatives
-  program_workout_exercise_id  UUID
-  position                     INT
-  library_exercise_id          UUID   one of these two is set
-  custom_exercise_id           UUID
-
-exercise_pins
-  name_key      TEXT PK       the exercise name, lower case, trimmed
-  note          TEXT
-  pinned_at     TIMESTAMPTZ</div>
-  </details>
+  <h2 id="loop">One week with the app</h2>
+  <p>The whole app is one loop.</p>
+  <figure>
+    <div class="flow">
+      <div class="box"><b>Follow a program</b><span>Pick a template or build your own.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>Train</b><span>The next workout is waiting. Log each set as you do it.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>See your numbers move</b><span>Estimated max, records and the trend for each lift.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>Next workout</b><span>Same plan, with what you just lifted as the numbers to beat.</span></div>
+    </div>
+    <figcaption>After the last workout the program starts again from the first, so the loop never ends.</figcaption>
+  </figure>
+  <p>Say you follow Upper / lower, four days a week. On Monday you open the app and Upper A is there. You train and finish, and the app already shows Lower A for next time. Miss Tuesday? Nothing breaks. Workouts go in order and not by weekday, so Lower A waits until you show up.</p>
+  <p>There are five tabs at the bottom: Train, Programs, Progress, History and Settings.</p>
 </section>
 
 <section>
-  <h2 id="api">The API</h2>
-  <p>FastAPI. Every endpoint except the page itself needs the <code>X-Api-Key</code> header, and the app won't start without <code>API_KEY</code> set.</p>
-  <table>
-    <thead><tr><th>Endpoint</th><th>Does</th></tr></thead>
-    <tbody>
-      <tr><td><code>GET /</code></td><td>The web page. It comes from the server each time; with no signal the phone's saved copy opens. Its script and style files under <code>/assets/</code> carry a hash in their names and are cached until a release renames them. Responses over 1 KB are gzip-compressed.</td></tr>
-      <tr><td><code>POST /inputs</code></td><td>Saves the text, then runs the model. Returns <code>{raw_input_id, extraction_id}</code>; if the model fails, the app keeps the text anyway and the response says why.</td></tr>
-      <tr><td><code>GET /extractions/{id}</code></td><td>The card for a reading, as JSON</td></tr>
-      <tr><td><code>POST /extractions/{id}/edit</code></td><td>Values changed on the card, or one line added or removed. No model call. <code>400</code> names the field when a value is invalid.</td></tr>
-      <tr><td><code>POST /extractions/{id}/correct</code></td><td>A correction in words. One model call.</td></tr>
-      <tr><td><code>POST /extractions/{id}/confirm</code></td><td>Writes the session, optionally as a planned workout (<code>program_workout_id</code>) so the program moves on. <code>409</code> if that text was already confirmed; <code>422</code> for an unknown workout.</td></tr>
-      <tr><td><code>POST /sessions/{id}/repeat</code></td><td>A new reading built from a past session. No model call. Same response as <code>POST /inputs</code>.</td></tr>
-      <tr><td><code>POST /sessions</code></td><td>Saves a session entered in the app, no model call: a raw input of kind <code>manual</code>, an extraction, the session. The phone's <code>client_id</code> makes a repeated send return the saved session (<code>200</code>) instead of a second one.</td></tr>
-      <tr><td><code>GET /sessions</code></td><td>Sessions, newest first, each with its exercise names. Filters: phase, week, date range, limit.</td></tr>
-      <tr><td><code>GET /sessions/{id}</code></td><td>One session in full</td></tr>
-      <tr><td><code>GET /exercises</code>, <code>POST /exercises</code>, <code>PUT /exercises/{custom_exercise_id}</code></td><td>The library and your own exercises; add a custom exercise; change, link or unlink one</td></tr>
-      <tr><td><code>GET /exercises/last?library_exercise_id=…&amp;custom_exercise_id=…</code></td><td>For each exercise asked for, the latest session that had it (any program): date, note, warmup and working sets</td></tr>
-      <tr><td><code>GET /progress/lifts</code></td><td>Key lifts, then other lifts with 3 or more sessions: latest and best value, sessions, 4-week trend</td></tr>
-      <tr><td><code>GET /me/export</code></td><td>Everything the person has logged, as a file: <code>?format=csv</code> (one line per set or warm-up and cool-down movement) or <code>?format=json</code> (sessions with their warm-ups and cool-downs, exercises, sets, programs)</td></tr>
-      <tr><td><code>POST /feedback</code></td><td>Saves a message from Settings: <code>kind</code> (feature, bug or other) and <code>message</code> (up to 2000 characters), with the sender and the app's version</td></tr>
-      <tr><td><code>PUT /me/key-lifts</code></td><td>Saves which lifts Progress shows first, in order (up to 12 exercise ids); answers with Progress's lifts</td></tr>
-      <tr><td><code>GET /progress/lift?library_exercise_id=…</code> or <code>custom_exercise_id=…</code></td><td>One lift's sessions: the value, the set behind it, records and goal weight. <code>404</code> for a lift you haven't logged.</td></tr>
-      <tr><td><code>GET /programs</code>, <code>POST /programs</code></td><td>Programs not archived, the followed one first, each with its workouts, their plans, when each was last done, the next workout, and the deload count (days since the program was followed, its last deload, or a break of 7 days or more; whether one is due or under way). Create one by name.</td></tr>
-      <tr><td><code>GET</code>, <code>PATCH</code>, <code>DELETE /programs/{id}</code></td><td>One program; change its name or deload days; archive it</td></tr>
-      <tr><td><code>POST /programs/{id}/follow</code>, <code>/unfollow</code></td><td>Follow this program (any other stops being followed), or stop</td></tr>
-      <tr><td><code>GET /templates</code></td><td>Ready-made programs to copy from, each with its workouts and their plans. Kept in the server's code (<code>program_templates.py</code>) while there are a few.</td></tr>
-      <tr><td><code>POST /templates/{id}/copy</code></td><td>Add a copy of the template to your programs, in one transaction. Not followed; copying twice gives two programs.</td></tr>
-      <tr><td><code>POST /programs/{id}/workouts</code></td><td>Add a workout after the last one</td></tr>
-      <tr><td><code>PUT /programs/{id}/workout-order</code></td><td>New order of all the program's workouts. <code>422</code> unless each is listed once.</td></tr>
-      <tr><td><code>PATCH</code>, <code>DELETE /workouts/{id}</code></td><td>Rename a workout (empty clears the name); archive it and renumber the rest</td></tr>
-      <tr><td><code>PUT /workouts/{id}/exercises</code></td><td>Replace a workout's plan</td></tr>
-      <tr><td><code>GET /pins</code>, <code>PUT</code>, <code>DELETE /pins/{exercise}</code></td><td>Pinned notes; pin or replace one; unpin. Exercise names match ignoring case.</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section>
-  <h2 id="deploy">Where it runs</h2>
-  <p>One container, the API and the web page together, on Google Cloud Run in <code>us-east1</code>. It scales to zero when idle and to at most two instances under load, so it stays inside Cloud Run's free tier and traffic can't run up a bill. The database stays on Supabase, in Singapore.</p>
-  <table>
-    <thead><tr><th>Piece</th><th>What it is</th></tr></thead>
-    <tbody>
-      <tr><td>Cloud Run service <code>traininglogs</code></td><td>512 MiB, 0 to 2 instances, CPU only while handling a request. Runs as <code>app-runtime</code>.</td></tr>
-      <tr><td>Artifact Registry <code>images</code></td><td>The app's images, tagged by commit. Only the newest two are kept.</td></tr>
-      <tr><td>Secret Manager</td><td><code>database-url</code>, <code>api-key</code>, <code>anthropic-api-key</code>, <code>supabase-publishable-key</code>, readable by <code>app-runtime</code> only. Terraform creates them empty and you add the values with <code>gcloud</code>, so no secret is in Terraform's state. An instance that starts after you add a new version uses the new value.</td></tr>
-      <tr><td>Service accounts</td><td><code>terraform</code> applies the app layer, <code>app-deploy</code> ships images and works only from <code>main</code>, <code>app-runtime</code> is the running app.</td></tr>
-      <tr><td>GitHub sign-in</td><td>Workload identity federation. Workflows in this repository get short-lived tokens; no service account key file exists.</td></tr>
-    </tbody>
-  </table>
-
-  <h3>Infrastructure</h3>
-  <p>All of it is Terraform, in <code>infra/</code>. Each environment is its own Google Cloud project, in two layers split by who applies them:</p>
-  <div class="diagram">infra/
-  modules/project/            APIs, GitHub sign-in, terraform and app-deploy accounts
-  modules/app/                Cloud Run, Artifact Registry, secrets, app-runtime
-  environments/prod/project/  applied by hand, because it creates the pipeline's own account
-  environments/prod/app/      applied by the pipeline</div>
-  <p>Terraform's state is in one bucket per environment, <code>prod-traininglogs-510513-terraform-state</code>, versioned. That bucket is the only thing created by hand. <code>infra/README.md</code> has the commands and the naming rules.</p>
-
-  <h3>CI and CD</h3>
-  <div class="diagram">pull request, or push to main
-      │
-      ▼
-  CI    tests · terraform format and validate · plan of prod/app, posted on the pull request
-      │ checks only, changes nothing
-      ▼ main, all green
-  CD    waits for approval in the GitHub environment "prod"
-      ├── infra   terraform apply of prod/app (nothing to do when infra/ didn't change)
-      └── app     build the image, push it, move Cloud Run onto it</div>
-  <p>Terraform owns how the service is set up; CD owns which image runs, so Terraform ignores the image. A release is merging <code>dev</code> into <code>main</code> and approving the run.</p>
-</section>
-
-<section>
-  <h2 id="limits">Limits and costs</h2>
+  <h2 id="train">Train</h2>
+  <p>This is the screen the app opens on, and it answers one question: what am I doing today?</p>
+  <p>If you follow a program, the next workout is right there with its first few exercises and a Start Workout button. No program yet? You get two buttons instead, Browse Templates and Create Your Own.</p>
+  <p>Not every day goes to plan, so there are two other ways to start:</p>
   <ul class="body">
-    <li>Hosting is free inside Google's limits: Cloud Run's monthly free tier, 0.5 GB of image storage, 6 secrets. Supabase is on its free plan.</li>
-    <li>The model costs money: 1.5 to 4 cents to read a session, and about one call's worth per typed correction. Editing on the card and repeating cost nothing.</li>
-    <li>One user. Everyone with the API key reads and writes as that user.</li>
-    <li>The app runs in the US and the database in Singapore, so every query crosses the Pacific. I haven't measured how much that slows a page down yet. An instance that has scaled to zero also takes a few seconds to start.</li>
-    <li>Only the retired command-line flow rebuilds the old static dashboard (<code>docs/index.html</code>), so sessions logged in the app don't appear in it. The user dashboard planned next replaces it.</li>
+    <li><strong>Ad-hoc Workout:</strong> an empty session. Add exercises as you go.</li>
+    <li><strong>Repeat a Past Session:</strong> opens History. Pick a session and tap Repeat.</li>
   </ul>
+  <p>Three more cards show up only when you need them:</p>
+  <ul class="body">
+    <li><strong>Session in Progress:</strong> you left a session halfway. Tap Resume and carry on.</li>
+    <li><strong>Sessions waiting to send:</strong> you finished with no signal. They're saved on your phone and go on their own, or you can tap Send Now.</li>
+    <li><strong>Deload Due:</strong> you've trained for as many weeks as your program allows before a lighter one. The app only reminds you. Tap OK and it leaves you alone for another stretch.</li>
+  </ul>
+  <p>How does it count those weeks? From the day you started following the program. If you take a week or more off, the count starts again, because you've already rested.</p>
+  <p><strong>What it can't do yet:</strong> you can't mark a session as a deload. So the lighter weights come back as next time's grey numbers, and the count doesn't restart.</p>
+</section>
+
+<section>
+  <h2 id="session">Logging a session</h2>
+  <p>This is the most important part of the app, and it has one job: stay out of the way while you train.</p>
+  <p>Tap Start Workout and the session opens at once. Every exercise from your plan is already there, with last time's weight and reps in grey. Doing the same as last time? Tap the tick and the set is logged. Going heavier? Tap the number and type over it.</p>
+  <p>After every working set the app asks one question: How Hard Was It? You get three answers, Moderate, Hard and All Out. It asks because 5 reps with 3 left in the tank and 5 reps to failure are not the same set, and your estimated max depends on knowing which one it was. If you like exact numbers, open the set and pick an RPE. If you don't care, swipe it away.</p>
+  <table>
+    <thead><tr><th>You tap</th><th>It means</th><th>Saved as</th></tr></thead>
+    <tbody>
+      <tr><td class="nowrap"><i class="dot" style="background:#37B24D"></i>Moderate</td><td>Could do 3+ more</td><td>RPE 7</td></tr>
+      <tr><td class="nowrap"><i class="dot" style="background:#E67E22"></i>Hard</td><td>Could do 1 or 2 more</td><td>RPE 8.5</td></tr>
+      <tr><td class="nowrap"><i class="dot" style="background:#C92A2A"></i>All Out</td><td>Couldn't do another</td><td>RPE 10</td></tr>
+    </tbody>
+  </table>
+  <p>Somebody is on your machine? If your plan lists an alternative, tap the swap icon next to the exercise's name and pick it. The grey numbers change to the last time you did that one.</p>
+  <p>Everything you log is saved on your phone the moment you do it. Close the app, lose signal, restart your phone, and your sets are still there when you come back. When you finish, the session waits on your phone until the server has it. A gym in a basement loses nothing.</p>
+  <p>You can also:</p>
+  <ul class="body">
+    <li>Add warm-up sets that build up to your working weight, so you don't have to do that math.</li>
+    <li>Add, remove and reorder exercises as the day goes, with Undo if you slip.</li>
+    <li>Write a note on a set or an exercise. Next time, the exercise's note shows up in grey above your sets.</li>
+    <li>Start with some easy cardio on a timer, and tick off warm-up and cool-down movements.</li>
+    <li>Send your changes back to the program when you finish, one by one, only the ones you tick.</li>
+  </ul>
+  <p>Only ticked sets are saved. If some are still open when you tap Finish, the app tells you how many before you save.</p>
+  <p><strong>What it can't do yet:</strong> a set only has boxes for weight and reps, so there is no good way to log a plank, a carry or a run. That comes with goals. You also can't fix a session once it's saved. Type 800 kg instead of 80 and it stays, so that's high on the list.</p>
+  <p><strong>Under the hood:</strong> the session lives in the browser's own database on your phone, not on the server. Finish puts it in an outbox that tries again every minute and whenever you come back to the app. Sending the same session twice still saves it once.</p>
+</section>
+
+<section>
+  <h2 id="exercises">Exercises</h2>
+  <p>Is it "Bench press", "bench" or "BB bench"? If you let people type whatever they want, one lift turns into three and your progress is split between them. So you never type an exercise in this app. You search and pick it.</p>
+  <p>The library has 163 exercises. Each one knows its equipment, the muscles it works, the joints it moves and the kind of movement it is. Search forgives typos and knows the other names people use, so "ohp" finds the overhead press.</p>
+  <p>Your exercise isn't there? Tap Custom. Give it a name, then tap the muscles it works on a drawing of a body, front and back. That's all it needs. You can add equipment, secondary muscles, joint movements and movement patterns if you care about them. Only you can see the ones you make.</p>
+  <p>Why ask for muscles at all? Because one day I want the app to tell you which muscles you trained this week and which ones you keep avoiding. It can't do that for an exercise that's only a name.</p>
+  <p><strong>What it can't do yet:</strong> once you've made a custom exercise, no screen lets you rename it, fix it or remove it.</p>
+  <p><strong>Under the hood:</strong> the app downloads the list when it opens and searches it on your phone, so results show up as you type. Next to the library sits a copy of <a href="https://github.com/yuhonas/free-exercise-db">free-exercise-db</a>, 876 exercises, kept exactly as its authors made it. 110 of ours link to one of theirs.</p>
+</section>
+
+<section>
+  <h2 id="programs">Programs</h2>
+  <p>A program is a list of workouts in order. After the last one it starts again from the first.</p>
+  <p>Don't have one? Copy a template and change whatever you like. The copy is yours.</p>
+  <table>
+    <thead><tr><th>Template</th><th>How often</th></tr></thead>
+    <tbody>
+      <tr><td>5×5 strength</td><td>3 days a week</td></tr>
+      <tr><td>Push / pull / legs</td><td>3 or 6 days a week</td></tr>
+      <tr><td>Upper / lower</td><td>4 days a week</td></tr>
+      <tr><td>Upper / lower / PPL</td><td>5 days a week</td></tr>
+    </tbody>
+  </table>
+  <p>For each exercise in a workout you set:</p>
+  <ul class="body">
+    <li>how many warm-up sets and working sets</li>
+    <li>a target for reps, or as many as you can</li>
+    <li>alternatives, for the days when the rack is taken</li>
+  </ul>
+  <p>A workout can also have its own warm-up and cool-down movements, and you drag things around to change the order.</p>
+  <p>You won't find weights in a plan, and that's on purpose. A plan says what to do. How heavy comes from what you did last time, so you don't have to edit your program every time you get stronger.</p>
+  <p>You can keep as many programs as you like, but you follow one at a time. That's the one Train shows. Switch whenever you want, and the old program and its history stay. The reminder for a lighter week is set here too: every 3, 4, 5, 6 or 8 weeks, and 4 if you don't touch it.</p>
+  <p>If you go back in the middle of an edit, your changes are kept until you save or cancel them. If you delete a program, the sessions you logged from it stay in History.</p>
+</section>
+
+<section>
+  <h2 id="history">History</h2>
+  <p>Every session you've logged. The last 30 days are open, week by week. Older ones are folded into months, so you don't have to scroll through a year to find March.</p>
+  <p>Tap a session to see every exercise with its sets, weights, reps, RPE and notes. From there you can:</p>
+  <ul class="body">
+    <li><strong>Repeat it.</strong> The same exercises open as a new session.</li>
+    <li><strong>Tap an exercise's name</strong> to see every time you've done it.</li>
+  </ul>
+  <p><strong>What it can't do yet:</strong> a past session doesn't show its warm-up movements, its cool-down or how long it took, though all of that is saved. And nothing on the screen tells you an exercise's name can be tapped. Now you know.</p>
+</section>
+
+<section>
+  <h2 id="progress">Progress</h2>
+  <p>Are you getting stronger? This tab is where you find out.</p>
+  <p>The weight on the bar can't tell you by itself. Is 100 kg for 5 better than 105 for 3? So the app turns your sets into one number, your estimated max: what you could probably lift once.</p>
+  <p class="formula">estimated max = weight × (1 + (reps + reps left in the tank) / 30)</p>
+  <p>This is why the app keeps asking how hard a set was. Take 100 kg for 5 reps:</p>
+  <ul class="body">
+    <li>You had nothing left. Your estimated max is 116.7 kg.</li>
+    <li>You could have done 3 more. Now it's 126.7 kg.</li>
+  </ul>
+  <p>Same weight, same reps, and 10 kg between them. If a set has no effort on it, the app doesn't guess. It gives no estimate, and that session shows your heaviest weight as a hollow dot on the chart. Sets of more than 12 reps, or below RPE 6, don't count either, because they say too little about your max.</p>
+  <p>What you see on the tab:</p>
+  <ul class="body">
+    <li><strong>Key Lifts:</strong> the ones you care about most, on top. It starts with squat, bench press, overhead press, deadlift, clean and pull-up, and you choose your own in Settings.</li>
+    <li><strong>Other Lifts:</strong> anything else you've trained in 3 or more sessions.</li>
+    <li><strong>The trend:</strong> your best in the last 4 weeks against your best in the 4 weeks before. Anything within 2 percent counts as flat.</li>
+  </ul>
+  <p>Tap a lift for its chart and every session behind it. Each time you beat everything before it, that session is marked as a record.</p>
+  <p>Pull-ups and other bodyweight exercises show your best reps instead, because the app doesn't know how much you weigh.</p>
+  <p><strong>What it can't do yet:</strong> tell you whether this is where you wanted to be. A chart doesn't know your goal. That's the next big thing.</p>
+</section>
+
+<section>
+  <h2 id="settings">Settings</h2>
+  <p>The things you touch once in a while.</p>
+  <ul class="body">
+    <li><strong>Key Lifts:</strong> pick up to 12 and drag them into the order you want.</li>
+    <li><strong>Export Your Data:</strong> everything you've logged, as a CSV with one line per set or as JSON. It's your data, so you can leave with it any day.</li>
+    <li><strong>Feedback:</strong> an idea, a problem or anything else. It gets saved and also lands in my Discord, so I see it.</li>
+    <li><strong>AI Use:</strong> what reading notes with AI has cost so far. More on that <a href="#ai">at the end</a>.</li>
+    <li><strong>Sign Out:</strong> if a session hasn't been sent yet, the app tells you first. It stays on your phone and goes after you sign back in.</li>
+  </ul>
+  <p>There's no password to remember. You type your email, get a 6-digit code and you're in. Why a code and not a link? On an iPhone a link opens in Safari, not in the app on your home screen, and you'd be signed in at the wrong place.</p>
 </section>
 
 <section>
   <h2 id="next">What's next</h2>
+  <p>Goals. Right now Progress shows you where you've been. It should show you where you're going.</p>
+  <figure>
+    <div class="flow">
+      <div class="box"><b>Set a goal</b><span>For a month, or as long as you want.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>A target each week</b><span>The goal, in pieces you can hit.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>See where you stand</b><span>How much is done, and how far behind you are.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>Reach it</b><span>Set the next one.</span></div>
+    </div>
+    <figcaption>The idea. None of this is built yet.</figcaption>
+  </figure>
+  <p>And not only for strength. Calisthenics, holds, jumps, mobility, running pace and VO2 max should all fit in the same app, which also means a set needs boxes for time and distance. Recovery comes after that, once there's enough data to say something useful about it. The plan is in <a href="https://github.com/apoorvasharma007/traininglogs/blob/dev/goals-plan.md">goals-plan.md</a>.</p>
+  <h3>What the app can't do yet</h3>
+  <p>All in one place, so nobody finds out in the middle of a workout:</p>
   <ul class="body">
-    <li>More of the insights dashboard, after the Progress tab: hard sets per muscle per week, strength per muscle, next-session suggestions that show their working, then load and recovery once wearable data is connected.</li>
-    <li>Installable on the phone: an app icon and manifest, so the page opens from the home screen.</li>
-    <li>A UI with screens (Home, Review, History, Settings), rebuilt with htmx and server-rendered templates so the logic stays in Python.</li>
-    <li>Saved programs, growing out of repeat.</li>
-    <li>Accounts for other people, through Supabase Auth, with every write scoped to the person who made it.</li>
+    <li>Edit or delete a saved session.</li>
+    <li>Log time or distance: a plank, a carry, a run.</li>
+    <li>Mark a session as a deload.</li>
+    <li>Rename, fix or remove a custom exercise.</li>
+    <li>Show a past session's warm-up, cool-down and length.</li>
+    <li>Run two sessions at once. If one is open, starting another takes you back to the first without saying so.</li>
+    <li>Use pounds. Everything is in kilograms.</li>
+    <li>Delete your account from the app.</li>
+  </ul>
+  <p>The full list, with everything else that's planned, is in <a href="https://github.com/apoorvasharma007/traininglogs/blob/dev/roadmap.md">roadmap.md</a>.</p>
+</section>
+
+<div class="part" id="part-built">Part 2. How it's built</div>
+
+<section>
+  <h2 id="pieces">The pieces</h2>
+  <p>There are only three: your phone, one server and one database.</p>
+  <figure>
+    <div class="flow">
+      <div class="box"><b>Your phone</b><span>The app, a React page in your browser. It keeps the session you're logging and the ones waiting to send.</span></div>
+      <div class="arrow" aria-hidden="true">⇄</div>
+      <div class="box"><b>The server</b><span>Python with FastAPI, on Google Cloud Run. It checks who you are, saves, and does the math for Progress.</span></div>
+      <div class="arrow" aria-hidden="true">⇄</div>
+      <div class="box"><b>The database</b><span>Postgres, on Supabase. Everything you've ever logged.</span></div>
+    </div>
+    <figcaption>Supabase also handles signing in. Your phone asks it for the code, and the server checks the pass you get back on every request.</figcaption>
+  </figure>
+  <p>The same server sends you the app and answers its calls, so there's one thing to deploy and one address to remember. It never sees or stores a password, because there isn't one.</p>
+  <p>Where to look in the code:</p>
+  <table>
+    <thead><tr><th>Folder</th><th>What's in it</th></tr></thead>
+    <tbody>
+      <tr><td><code>frontend/src/screens/</code></td><td>one file per screen</td></tr>
+      <tr><td><code>frontend/src/lib/store.ts</code></td><td>what's kept on the phone, and the outbox</td></tr>
+      <tr><td><code>src/traininglogs/api/</code></td><td>every call the app can make</td></tr>
+      <tr><td><code>src/traininglogs/db/</code></td><td>the tables, and all reading and writing</td></tr>
+      <tr><td><code>src/traininglogs/analytics/</code></td><td>estimated max, records, trends</td></tr>
+      <tr><td><code>infra/</code></td><td>the Google Cloud setup, in Terraform</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2 id="offline">Training with no signal</h2>
+  <p>Gyms have bad signal. If the app needed the internet to log a set, it would fail exactly when you need it. So a session never waits for the network.</p>
+  <figure>
+    <div class="flow">
+      <div class="box"><b>You tick a set</b><span>Saved on your phone right away, every time.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>You finish</b><span>The session moves to the outbox, still on your phone.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>The outbox sends it</b><span>Now if it can. If not, every minute, when you open the app and when the signal is back.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>The server has it</b><span>Only now does it leave your phone.</span></div>
+    </div>
+    <figcaption>A session is always in at least one place.</figcaption>
+  </figure>
+  <p>What if the server saved it but the answer never reached your phone? Then the phone sends it again. Every session carries an id made on the phone, so the server sees it already has that one and doesn't save a second copy.</p>
+  <p>What if one session gets refused? It stays on your phone, and the others still go.</p>
+  <p>The app itself also opens with no signal, because its files are kept on the phone. It asks the server for the newest version first and falls back to its own copy after 3 seconds.</p>
+  <p><strong>Where this stops:</strong></p>
+  <ul class="body">
+    <li>Open the app and start your workout while you still have signal. The next workout, last time's numbers and the exercise list come from the server. Once the session is open, you're safe.</li>
+    <li>Programs, Progress and History need a connection. So does making a new custom exercise.</li>
+    <li>Until a session is sent, your phone has the only copy. Delete the app or clear its data before that and it's gone.</li>
   </ul>
 </section>
 
+<section>
+  <h2 id="data">The data</h2>
+  <p>A session is a small tree.</p>
+  <figure>
+    <div class="tree">
+      <div class="box"><b>Session</b><span>date, start and end, notes, the workout it came from</span>
+        <div class="box"><b>Exercise</b><span>which one, its place in the order, your note</span>
+          <div class="box"><b>Set</b><span>warm-up or working, weight, reps, RPE, your note</span></div>
+        </div>
+        <div class="box"><b>Warm-up and cool-down movements</b><span>a name, and reps or time</span></div>
+      </div>
+    </div>
+  </figure>
+  <p>A program has the same shape, with a plan in place of what you did: program, workouts, exercises, and the alternatives for each. And that's most of the database. Here is all of it:</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>About</th><th>Tables</th></tr></thead>
+    <tbody>
+      <tr><td>You</td><td><code>users</code> is the private account and your key lifts. <code>profiles</code> is there for a public side later.</td></tr>
+      <tr><td>What you did</td><td><code>workout_sessions</code>, <code>workout_<wbr>session_<wbr>exercises</code>, <code>workout_<wbr>session_<wbr>sets</code>, <code>workout_<wbr>session_<wbr>warmups</code>, <code>workout_<wbr>session_<wbr>cooldowns</code></td></tr>
+      <tr><td>What you plan</td><td><code>programs</code>, <code>program_workouts</code>, <code>program_<wbr>workout_<wbr>exercises</code>, <code>program_<wbr>workout_<wbr>exercise_<wbr>alternatives</code></td></tr>
+      <tr><td>Exercises</td><td><code>library_<wbr>exercises</code> is shared by everyone. <code>custom_exercises</code> are yours. <code>free_exercise_db</code> is the copy of someone else's list.</td></tr>
+      <tr><td>What you sent</td><td><code>input_text</code> keeps every session exactly as it arrived. <code>feedback</code> is your messages to me.</td></tr>
+      <tr><td>AI, parked</td><td><code>input_<wbr>text_<wbr>confirmation_<wbr>cards</code> and <code>ai_call_logs</code></td></tr>
+      <tr><td>Housekeeping</td><td><code>schema_<wbr>migrations</code> remembers which changes this database has had.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The columns are in the numbered files in <code>src/traininglogs/db/migrations/</code>. I don't list them here, because a list like that is wrong within a month.</p>
+  <h3>Your data stays yours</h3>
+  <p>Every row of your data has your user id on it, and a row can only hang under a parent with the same owner. That rule sits in the database and not only in the code. So if a bug tried to put your set in someone else's session, the database would refuse it.</p>
+  <p>Supabase can also open a database straight to the web. Here that door is shut: row-level security is on with no exceptions, so only the server can read anything.</p>
+  <h3>One exercise, one id</h3>
+  <p>Each exercise in a session or a plan points at one from the library or one of your own. Exactly one, and the database checks it. If a custom exercise is linked to a library one, it counts as that one everywhere.</p>
+  <h3>Nothing disappears by accident</h3>
+  <p>A program or a workout you delete is marked as removed and not erased, so old sessions still know where they came from.</p>
+</section>
+
+<section>
+  <h2 id="api">The API</h2>
+  <p>Every call the app makes. All of them need you to be signed in, except the first. The code is in <code>src/traininglogs/api/app.py</code>.</p>
+  <div class="scroll">
+  <table class="api">
+    <thead><tr><th>Call</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET /config</code></td><td>which sign-in to use, and the app's version</td></tr>
+      <tr class="group"><td colspan="2">Sessions</td></tr>
+      <tr><td><code>GET /sessions</code></td><td>the list for History</td></tr>
+      <tr><td><code>GET /sessions/{session_id}</code></td><td>one session in full</td></tr>
+      <tr><td><code>POST /sessions</code></td><td>save a finished session</td></tr>
+      <tr class="group"><td colspan="2">Exercises</td></tr>
+      <tr><td><code>GET /exercises</code></td><td>the library and your own</td></tr>
+      <tr><td><code>GET /exercises/last</code></td><td>what you did last time, for the grey numbers</td></tr>
+      <tr><td><code>POST /exercises</code></td><td>add one of your own</td></tr>
+      <tr><td><code>PUT /exercises/{custom_exercise_id}</code></td><td>change one of your own (no screen uses it yet)</td></tr>
+      <tr class="group"><td colspan="2">Programs</td></tr>
+      <tr><td><code>GET /programs</code></td><td>your programs</td></tr>
+      <tr><td><code>POST /programs</code></td><td>make an empty one</td></tr>
+      <tr><td><code>GET /programs/{program_id}</code></td><td>one program with its workouts</td></tr>
+      <tr><td><code>PATCH /programs/{program_id}</code></td><td>rename it, or change the deload reminder</td></tr>
+      <tr><td><code>DELETE /programs/{program_id}</code></td><td>remove it</td></tr>
+      <tr><td><code>POST /programs/{program_id}/follow</code></td><td>follow it, and stop following the other one</td></tr>
+      <tr><td><code>POST /programs/{program_id}/unfollow</code></td><td>stop following it</td></tr>
+      <tr><td><code>GET /templates</code></td><td>the ready-made programs</td></tr>
+      <tr><td><code>POST /templates/{template_id}/copy</code></td><td>copy one into your programs</td></tr>
+      <tr class="group"><td colspan="2">Workouts in a program</td></tr>
+      <tr><td><code>POST /programs/{program_id}/workouts</code></td><td>add one</td></tr>
+      <tr><td><code>PUT /programs/{program_id}/workout-order</code></td><td>reorder them</td></tr>
+      <tr><td><code>PATCH /workouts/{workout_id}</code></td><td>rename one</td></tr>
+      <tr><td><code>PUT /workouts/{workout_id}/exercises</code></td><td>replace its exercises</td></tr>
+      <tr><td><code>PUT /workouts/{workout_id}/movements</code></td><td>replace its warm-up and cool-down</td></tr>
+      <tr><td><code>DELETE /workouts/{workout_id}</code></td><td>remove one</td></tr>
+      <tr class="group"><td colspan="2">Progress</td></tr>
+      <tr><td><code>GET /progress/lifts</code></td><td>every lift on the Progress tab</td></tr>
+      <tr><td><code>GET /progress/lift</code></td><td>one lift, session by session</td></tr>
+      <tr class="group"><td colspan="2">You</td></tr>
+      <tr><td><code>PUT /me/key-lifts</code></td><td>save your key lifts and their order</td></tr>
+      <tr><td><code>GET /me/export</code></td><td>your data, as CSV or JSON</td></tr>
+      <tr><td><code>GET /me/ai-usage</code></td><td>what AI has cost</td></tr>
+      <tr><td><code>POST /feedback</code></td><td>send feedback</td></tr>
+      <tr class="group"><td colspan="2">Reading notes with AI, parked</td></tr>
+      <tr><td><code>POST /inputs</code></td><td>read a note</td></tr>
+      <tr><td><code>GET /extractions/{extraction_id}</code></td><td>what the AI understood</td></tr>
+      <tr><td><code>POST /extractions/{extraction_id}/correct</code></td><td>fix it with a sentence</td></tr>
+      <tr><td><code>POST /extractions/{extraction_id}/edit</code></td><td>fix it by hand</td></tr>
+      <tr><td><code>POST /extractions/{extraction_id}/confirm</code></td><td>save it as a session (refused today, see <a href="#ai">AI</a>)</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2 id="look">The look</h2>
+  <p>You use this app between sets, with sweaty hands and half your attention. So it should be calm, and the thing you need next should be easy to hit.</p>
+  <ul class="body">
+    <li><strong>Mostly black, white and grey.</strong> Green means something: a ticked set, the next workout, a record, the tab you're on. If green were everywhere, it would tell you nothing.</li>
+    <li><strong>One main button per screen,</strong> usually at the bottom, where your thumb already is. Anything you do less often is small text further down.</li>
+    <li><strong>Deleting asks first, or gives you Undo.</strong></li>
+    <li><strong>Light and dark follow your phone.</strong> So does motion: if your phone asks for less of it, the app stops animating.</li>
+    <li><strong>Two fonts:</strong> Geist for words and Geist Mono for numbers, so weights and reps line up in columns.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Colour</th><th>Light</th><th>Dark</th></tr></thead>
+    <tbody>
+      <tr><td>Background</td><td><i class="chip" style="background:#fafafa"></i><code>#fafafa</code></td><td><i class="chip" style="background:#0b0b0c"></i><code>#0b0b0c</code></td></tr>
+      <tr><td>Card</td><td><i class="chip" style="background:#ffffff"></i><code>#ffffff</code></td><td><i class="chip" style="background:#161618"></i><code>#161618</code></td></tr>
+      <tr><td>Text</td><td><i class="chip" style="background:#18181b"></i><code>#18181b</code></td><td><i class="chip" style="background:#f4f4f5"></i><code>#f4f4f5</code></td></tr>
+      <tr><td>Green</td><td><i class="chip" style="background:#15803d"></i><code>#15803d</code></td><td><i class="chip" style="background:#4cc38a"></i><code>#4cc38a</code></td></tr>
+    </tbody>
+  </table>
+  <p>The app's colours are in one file, <code>frontend/src/index.css</code>. Change one there and it changes everywhere. The three effort colours sit on their own, in <code>frontend/src/lib/effort.ts</code>.</p>
+</section>
+
+<section>
+  <h2 id="hosting">Where it runs and what it costs</h2>
+  <p>I don't want to pay for a server that sits idle while I'm not in the gym. So the server shuts down when nobody is using it and starts again when you open the app. The first load after a break can take a little longer.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Piece</th><th>Where</th><th>How it stays free</th></tr></thead>
+    <tbody>
+      <tr><td>Server</td><td>Google Cloud Run, <code>us-east1</code></td><td>from 0 to at most 2 copies, 512 MB each</td></tr>
+      <tr><td>Database and sign-in</td><td>Supabase, Singapore</td><td>its free plan</td></tr>
+      <tr><td>Tests and releases</td><td>GitHub Actions</td><td>free for a public repo</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Yes, the server is in America and the database is in Singapore. Google's free tier only covered North America when I picked it, so every question to the database crosses an ocean. That's one more reason a session never waits for the server.</p>
+  <h3>How a change reaches your phone</h3>
+  <figure>
+    <div class="flow">
+      <div class="box"><b>Pull request</b><span>The tests run on every one.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b><code>dev</code></b><span>Once the tests pass, it goes to staging: a second copy of everything, with its own database.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b><code>main</code></b><span>I approve it by hand.</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><b>Live</b><span>You get it the next time the app loads.</span></div>
+    </div>
+  </figure>
+  <p>Changes to the database's tables don't go out on their own. Someone runs them by hand, after a look at what they'll do. It's slower, but nobody changes years of training data by accident.</p>
+  <p>The Google Cloud setup is written down in Terraform, so staging and production are built from the same files. Three secrets live in Google's Secret Manager and never in the repo: the database address, the AI key and the Discord address for feedback.</p>
+  <p><strong>What's missing:</strong> backups of production are made by hand today. A daily one comes before friends join.</p>
+</section>
+
+<section>
+  <h2 id="ai">AI</h2>
+  <p>The app used to start with AI. You pasted in a workout note written however you like, the AI turned it into exercises and sets, and you checked it before it was saved.</p>
+  <p>It worked, but every note cost money, about 2 cents on average, and it was the feature I used least. Once you follow a program, the next workout is already on your phone, and ticking a set is faster than writing a note about it.</p>
+  <p>So it's parked. The code is still there, but no button leads to it, and a note it reads can't be saved as a session any more, because every exercise now has to be picked from the list.</p>
+  <p>I want it back as voice. You say "100 for 5, that was hard" between sets, and the app fills in the set. The rule for it is already set: AI never guesses which exercise you did, and it never gets between you and logging a set.</p>
+  <p>What I learned from the first version is in <a href="https://github.com/apoorvasharma007/traininglogs/blob/dev/docs/ai-extraction.md">docs/ai-extraction.md</a>.</p>
+</section>
+
 <footer>
-  Last updated 2026-12-28
+  Last updated 2026-12-28. Why things are the way they are: <a href="https://github.com/apoorvasharma007/traininglogs/blob/dev/docs/decisions.md">docs/decisions.md</a>. What changed in each version: <a href="https://github.com/apoorvasharma007/traininglogs/blob/dev/CHANGELOG.md">CHANGELOG.md</a>.
 </footer>
 
 </main>
 
 <aside>
-  <h4>On this page</h4>
+  <h4>The app</h4>
   <ul>
     <li><a href="#what">What it is</a></li>
-    <li><a href="#web-app">The web app</a></li>
-    <li><a href="#flow">How a session flows</a></li>
-    <li><a href="#repeat">Repeating a session</a></li>
-    <li><a href="#ai">The AI step</a></li>
+    <li><a href="#loop">One week with the app</a></li>
+    <li><a href="#train">Train</a></li>
+    <li><a href="#session">Logging a session</a></li>
+    <li><a href="#exercises">Exercises</a></li>
+    <li><a href="#programs">Programs</a></li>
+    <li><a href="#history">History</a></li>
+    <li><a href="#progress">Progress</a></li>
+    <li><a href="#settings">Settings</a></li>
+    <li><a href="#next">What's next</a></li>
+  </ul>
+  <h4>How it's built</h4>
+  <ul>
+    <li><a href="#pieces">The pieces</a></li>
+    <li><a href="#offline">Training with no signal</a></li>
     <li><a href="#data">The data</a></li>
     <li><a href="#api">The API</a></li>
-    <li><a href="#deploy">Where it runs</a></li>
-    <li><a href="#limits">Limits and costs</a></li>
-    <li><a href="#next">What's next</a></li>
+    <li><a href="#look">The look</a></li>
+    <li><a href="#hosting">Where it runs and what it costs</a></li>
+    <li><a href="#ai">AI</a></li>
   </ul>
 </aside>
 </div>

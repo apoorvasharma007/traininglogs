@@ -1,23 +1,26 @@
 # traininglogs
 
-traininglogs turns workout notes written however you like into structured training data.
+A web app for logging your training set by set, and seeing whether it's working.
 
-You paste in a session the way you'd jot it down in Apple Notes: half sentences, `100 x 3 atg`,
-"left knee felt off on set 2". The app reads it and lays out a confirmation card showing what it understood from your note, like exercises and sets, with weights, reps and effort. You fix whatever it got wrong by tapping it, confirm, and the session lands in Postgres DB.
+You follow a program, and the app opens its next workout with last time's weights and reps in grey.
+Doing the same as last time? Tap the tick. Going heavier? Type over it. The session stays on your phone
+until the server has it, so a gym with no signal loses nothing.
+
+- **Programs:** four templates to copy, or build your own.
+- **Exercises:** 163 in the library, and you can make your own.
+- **Progress:** an estimated max for each lift, from your sets and how hard they were, with records and
+  a trend.
+- **Your data:** export all of it as CSV or JSON, any day.
 
 The goal is an app that can log any kind of training. Someone who runs, cycles, lifts and practises
-skills like reflex drills shouldn't need a different app, or a different format, for each. So the
-input stays open: no form, no template. The app's job is to make sense of what you wrote and
-store it reliably enough that progress can be tracked from it later. 
+skills like reflex drills shouldn't need a different app for each. Today it logs weight and reps. Next
+come goals, and with them time and distance ([goals-plan.md](goals-plan.md)).
 
-You can also log a session set by set while you train. Pick a program and the app starts its next
-workout with last time's weights filled in. The session stays on your phone until the server has
-it, so a gym with no signal loses nothing.
+It runs at https://traininglogs-875429444117.us-east1.run.app. Everyone gets their own account, and for
+now it's invite only.
 
-The insights part of this application is being built: a user dashboard that turns the stored sessions into a picture of your progress.
-
-Right now it's a personal app with a single user, running at
-https://traininglogs-875429444117.us-east1.run.app (it asks for an API key). Accounts for other
-people come later.
-
-How it works inside: [docs/design.html](docs/design.html).
+- [docs/design.html](docs/design.html): every screen, and how it's built. GitHub shows the file as code,
+  so download it and open it in a browser.
+- [docs/architecture.md](docs/architecture.md): the code on one page.
+- [roadmap.md](roadmap.md): what's next and what's missing.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
