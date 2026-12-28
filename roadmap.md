@@ -8,22 +8,18 @@ version, with every phase since August, is in git history before 2026-12-28.
 
 **2026-12-28.**
 
-- **Live:** 6.0.0 (released 2026-12-26): the exercise library, the picker, custom exercises picked on a
-  body, and offline opening.
+- **Live:** 6.0.1 (released 2026-12-28). The big one before it was 6.0.0: the exercise library, the
+  picker, custom exercises picked on a body, and offline opening.
 - **Next:** goals on the Progress tab. Plan and to-do list: `goals-plan.md`. The muscle map, My
   Exercises and the other Progress tiles wait behind it; their designs are in
   `exercise-library-plan.md`.
 
 ## Loose ends
 
-- [ ] Release what's on `dev` (#91, #92, #93) to production.
 - [ ] Close the issues 6.0.0 fixed: #49, #53, #54. Check each against the code first.
 - [ ] Re-check the older open issues: #48, #51, #52, #55, #56, #57, #66.
 - [ ] Schema change `0005`: drop the old `alternatives` names and store key lifts as ids
       (`exercise-library-plan.md`, Resume here). Production data, so it needs its own yes.
-- [ ] Rewrite `docs/design.html`: every screen and feature of today's app, easy to read, in Apoorva's
-      voice. How much to say about AI while it's parked, and whether to add phone screenshots, is
-      Apoorva's choice. `README.md` still says there's one user and an API key; fix it with this.
 
 ## Gaps in the app
 
