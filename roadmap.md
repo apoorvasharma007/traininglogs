@@ -982,7 +982,26 @@ merges to `dev` only when the phase is complete and the suite is green (0 failed
 
 ## ▶ Resume here
 
-### Session 2026-10-22: read this first
+### Session 2026-12-28: read this first
+
+- **Live:** 6.0.0 (released 2026-12-26): the exercise library, the picker, custom exercises picked on a
+  body, and offline opening.
+- **Next:** goals on the Progress tab. Plan and to-do list: `goals-plan.md`. The muscle map, My
+  Exercises and the other Progress tiles wait behind it.
+- **To do, loose ends:**
+  - [ ] Release what's on `dev` (#91, #92, #93) to production.
+  - [ ] Close the issues 6.0.0 fixed: #49, #53, #54. Check each against the code first.
+  - [ ] Re-check the older open issues: #48, #51, #52, #55, #56, #57, #66.
+  - [ ] Schema change `0005`: drop the old `alternatives` names and store key lifts as ids
+        (`exercise-library-plan.md`, Resume here). Production data, so it needs its own yes.
+- **To do, repo cleanup, its own piece of work:**
+  - [ ] Review the repo as it is on `main` and remove or gather the old plans and files. Before a plan
+        goes, check that `CHANGELOG.md` covers what it says.
+  - [ ] Rewrite `docs/design.html`: every screen and feature of today's app, easy to read, in Apoorva's
+        voice. How much to say about AI while it's parked, and whether to add phone screenshots, is
+        Apoorva's choice.
+
+### Session 2026-10-22
 
 - **Live:** 5.0.1 (released 2026-10-22): the audit fixes and four live-session fixes (#62 to #65),
   tested on staging. `dev` and `main` match.
