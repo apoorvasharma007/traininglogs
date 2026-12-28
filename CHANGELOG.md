@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Unreleased changes are in [`changelog.d/`](changelog.d/), one file each.
 
+## [6.0.1] - 2026-12-28
+
+### Changed
+
+- The Supabase publishable key is a plain setting in Terraform instead of a stored secret: the app
+  gives it to every visitor anyway. Prod and staging now store three secrets each, which together
+  fit Google's 6 free a month once their old versions are destroyed.
+
+### Removed
+
+- The `API_KEY` setting and the `api-key` secret, unused since accounts replaced the shared key.
+- The old static dashboard (`docs/index.html`), which stopped updating in April 2026. Personal
+  Records on the website shows the lifts now.
+- The workout files in `inputs/programs/` and `output_training_logs_json/`: the sessions live in the
+  database. `scripts/eval_arms.py` now reads its sessions from `eval_data/`, a folder git ignores, and
+  the model tests use made-up ones.
+
 ## [6.0.0] - 2026-12-26
 
 ### Added
@@ -1529,7 +1546,8 @@ Initial tagged release. Seed entry — describes the system as it stands at v1.0
 - `rest_minutes` and `actual_rest_minutes` must be between 0 and 15.
 - Required string fields reject empty or whitespace-only values.
 
-[Unreleased]: https://github.com/apoorvasharma007/traininglogs/compare/v6.0.0...HEAD
+[Unreleased]: https://github.com/apoorvasharma007/traininglogs/compare/v6.0.1...HEAD
+[6.0.1]: https://github.com/apoorvasharma007/traininglogs/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/apoorvasharma007/traininglogs/compare/v5.0.1...v6.0.0
 [5.0.1]: https://github.com/apoorvasharma007/traininglogs/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/apoorvasharma007/traininglogs/compare/v4.1.0...v5.0.0
